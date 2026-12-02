@@ -32,7 +32,13 @@ async def handle_validation(request: Request, exc: RequestValidationError) -> JS
 
 
 async def handle_http(request: Request, exc: HTTPException) -> JSONResponse:
-    if exc.status_code == 400:
+    # FastAPI wraps undecodable JSON bytes in HTTPException, unlike invalid JSON syntax.
+    if (
+        exc.status_code == 400
+        and isinstance(exc.__cause__, UnicodeDecodeError)
+        and request.method == "POST"
+        and request.url.path == "/api/v1/incidents"
+    ):
         return error_response(ApiError(422, "validation_error", "Invalid request body."))
     return error_response(ApiError(exc.status_code, "http_error", "Request could not be processed."))
 

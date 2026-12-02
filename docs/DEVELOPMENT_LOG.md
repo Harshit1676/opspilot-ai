@@ -27,3 +27,10 @@
 - Python 3.11.9 and SQLite 3.45.1 were verified locally. Pip's dependency check passed. The offline Pytest suite passed all 33 cases. Starlette emitted one deprecation warning about its HTTPX test-client integration.
 - Live loopback HTTP verification used two Uvicorn processes and one temporary SQLite file. Health returned 200, creation returned 201 and retrieval returned 200. After a clean shutdown and restart, the original UUID and all seven record fields matched. Both server processes exited successfully.
 - The feature branch is ready for student review. External publication of M1 requires separate approval.
+
+## 2026-12-02 · M1 review corrections
+
+- Published M1 for independent review in [PR #2](https://github.com/Harshit1676/opspilot-ai/pull/2). Restricted HTTP 400 translation to the incident POST's decoder failure. Regression cases exercise malformed JSON syntax, invalid encoding and an unrelated HTTP 400.
+- Added read-only GitHub Actions CI for pull requests to main and pushes to main. It uses Python 3.11.9, a requirements-based pip cache, dependency checks and offline tests.
+- Local validation passed all 36 tests and pip check. The existing Starlette HTTPX test-client deprecation warning remains.
+- Verified the local author and committer resolve to the GitHub no-reply address. For future GitHub-created merge commits, enable **Keep my email addresses private** under account Settings → Emails. The optional command-line push privacy block provides a separate safeguard. [GitHub commit email settings](https://docs.github.com/en/account-and-profile/how-tos/email-preferences/setting-your-commit-email-address)

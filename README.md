@@ -30,6 +30,12 @@ Invoke-RestMethod "$base/api/v1/incidents/$($incident.incident_id)" -Headers $he
 
 Python's built-in SQLite driver handles persistence. The tested direct package versions are FastAPI 0.136.1, Pydantic 2.13.4, Uvicorn 0.47.0, Pytest 8.4.2 and HTTPX 0.28.1. [Full dependency pins](requirements.txt)
 
+## Verification
+
+The [backend CI workflow](.github/workflows/ci.yml) checks pull requests targeting `main` and pushes to `main` on Python 3.11.9. It caches pip downloads, installs the pinned requirements, runs `pip check` and executes the offline tests with temporary SQLite databases.
+
+Malformed JSON syntax and invalid JSON byte encoding on incident creation return 422 with `validation_error`. Other HTTP 400 failures retain their status and use the sanitized `http_error` envelope.
+
 ## Read in order
 
 1. [Product requirements](docs/PRD.md) define the demo and its acceptance scenarios.

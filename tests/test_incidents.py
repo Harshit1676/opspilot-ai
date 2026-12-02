@@ -4,6 +4,7 @@ from secrets import token_urlsafe
 from uuid import UUID, uuid4
 
 import pytest
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from httpx import Response
 
@@ -71,10 +72,26 @@ def test_invalid_bodies(settings: Settings) -> None:
             response = client.post(URL, json=body)
             assert_error(response, 422, "validation_error")
             assert settings.token not in response.text
-        assert_error(client.post(URL, content=b"{", headers={"Content-Type": "application/json"}),
-                     422, "validation_error")
-        assert_error(client.post(URL, content=b"\xff", headers={"Content-Type": "application/json"}),
-                     422, "validation_error")
+
+
+@pytest.mark.parametrize("payload", [b"{", b"\xff"], ids=["invalid-syntax", "invalid-encoding"])
+def test_invalid_json(settings: Settings, payload: bytes) -> None:
+    with client_for(settings) as client:
+        response = client.post(URL, content=payload, headers={"Content-Type": "application/json"})
+        assert_error(response, 422, "validation_error")
+
+
+def test_unrelated_bad_request_keeps_status(settings: Settings) -> None:
+    app = create_app(settings)
+
+    @app.get("/test-bad-request")
+    def bad_request() -> None:
+        raise HTTPException(400, detail="Internal diagnostic detail")
+
+    with TestClient(app) as client:
+        response = client.get("/test-bad-request")
+        assert_error(response, 400, "http_error")
+        assert "Internal diagnostic detail" not in response.text
 
 
 @pytest.mark.parametrize("service", ["other", "ORDER-SERVICE", "order-service "])
