@@ -33,4 +33,5 @@
 - Published M1 for independent review in [PR #2](https://github.com/Harshit1676/opspilot-ai/pull/2). Restricted HTTP 400 translation to the incident POST's decoder failure. Regression cases exercise malformed JSON syntax, invalid encoding and an unrelated HTTP 400.
 - Added read-only GitHub Actions CI for pull requests to main and pushes to main. It uses Python 3.11.9, a requirements-based pip cache, dependency checks and offline tests.
 - Local validation passed all 36 tests and pip check. The existing Starlette HTTPX test-client deprecation warning remains.
+- The first hosted run stopped before tests because setup-python had no Python 3.11.9 build for Ubuntu 26.04. Pinned the runner to Ubuntu 22.04 to retain the requested interpreter.
 - Verified the local author and committer resolve to the GitHub no-reply address. For future GitHub-created merge commits, enable **Keep my email addresses private** under account Settings → Emails. The optional command-line push privacy block provides a separate safeguard. [GitHub commit email settings](https://docs.github.com/en/account-and-profile/how-tos/email-preferences/setting-your-commit-email-address)
