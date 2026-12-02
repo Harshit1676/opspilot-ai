@@ -15,3 +15,23 @@
 - Assigned diagnostic contracts to M2, evidence-dependent decisions and operator handoff to M3, approval and recovery safety to M4, and dashboard authentication and SSE replay to M5.
 - Recorded Python 3.11.9 pending dependency checks, Node 24 LTS selection before frontend setup and the audited Docker Engine connectivity issue. Provider and spending ceiling remain pending. License changes require owner approval.
 - Documentation checks passed for UTF-8 and LF across 12 tracked files, all 12 local link targets including section anchors, the three JSON examples, endpoint and status declarations, both Mermaid block declarations and Git diff whitespace. M1 acceptance tests are specifications for the next review cycle.
+
+## 2026-12-02 · Publication and M0 approval
+
+- Before publication, the baseline and two documentation commits were rewritten with the approved no-reply email. The mapping was 02c299f → fb9e53e, ea39981 → 7848802 and 5ac33ff → 2206347. The published documentation tree matched the reviewed snapshot.
+- The owner confirmed independent documentation and architecture review. GitHub reported the public repository's PR #1 open, mergeable and clean at 2206347 with no checks reported. The approved merge commit was e7ffee3. Local main fast-forwarded to it. The 12-file foundation matched the reviewed tree before branching for M1. [Foundation PR](https://github.com/Harshit1676/opspilot-ai/pull/1)
+
+## 2026-12-02 · M1 incident persistence
+
+- Implemented public liveness, bearer-protected creation and retrieval, exact Origin enforcement, strict input validation, UTC records, parameterized SQLite storage and structured errors. The learning notes trace a request through the actual functions.
+- Python 3.11.9 and SQLite 3.45.1 were verified locally. Pip's dependency check passed. The offline Pytest suite passed all 33 cases. Starlette emitted one deprecation warning about its HTTPX test-client integration.
+- Live loopback HTTP verification used two Uvicorn processes and one temporary SQLite file. Health returned 200, creation returned 201 and retrieval returned 200. After a clean shutdown and restart, the original UUID and all seven record fields matched. Both server processes exited successfully.
+- The feature branch is ready for student review. External publication of M1 requires separate approval.
+
+## 2026-12-02 · M1 review corrections
+
+- Published M1 for independent review in [PR #2](https://github.com/Harshit1676/opspilot-ai/pull/2). Restricted HTTP 400 translation to the incident POST's decoder failure. Regression cases exercise malformed JSON syntax, invalid encoding and an unrelated HTTP 400.
+- Added read-only GitHub Actions CI for pull requests to main and pushes to main. It uses Python 3.11.9, a requirements-based pip cache, dependency checks and offline tests.
+- Local validation passed all 36 tests and pip check. The existing Starlette HTTPX test-client deprecation warning remains.
+- The first hosted run stopped before tests because setup-python had no Python 3.11.9 build for Ubuntu 26.04. Pinned the runner to Ubuntu 22.04 to retain the requested interpreter.
+- Verified the local author and committer resolve to the GitHub no-reply address. For future GitHub-created merge commits, enable **Keep my email addresses private** under account Settings → Emails. The optional command-line push privacy block provides a separate safeguard. [GitHub commit email settings](https://docs.github.com/en/account-and-profile/how-tos/email-preferences/setting-your-commit-email-address)

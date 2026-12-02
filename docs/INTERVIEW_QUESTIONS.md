@@ -13,3 +13,10 @@ Use a concrete incident from the demo when answering. Each advanced question ask
 | Observability | What is an evidence ID? | How does the dashboard resume after disconnect? | How can a report distinguish failed remediation from a failed verification probe? |
 | Testing | Why use a scripted model? | Which test demonstrates that denial prevents execution? | How would you assess live diagnosis quality without rewarding guesses? |
 | System design | Why start with SQLite? | Why use SSE for progress? | Which assumptions change first when two operators investigate the same service? |
+
+## M1 review prompts
+
+- Why must an over-limit title fail even if trimming would make it fit? Trace the order of field checks in IncidentCreate.
+- Why does a malformed POST without credentials receive 401? Identify where Origin is checked and what a valid token with a disallowed Origin receives.
+- What does the connection context manager do on an exception, and which context actually closes the connection?
+- How does the restart test establish persistence, and what additional failure would a second independent process reveal?
