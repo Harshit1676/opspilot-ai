@@ -19,6 +19,13 @@ Proposals for milestone review, 2026-12-02.
 - Select a supported Node 24 LTS patch version before frontend development. Defer the exact patch choice until setup.
 - The audit found Docker CLI 29.8.0 and Compose v5.5.1 available, but Docker Engine was unreachable in the desktop-linux context. Docker is not required for M1. Verify engine availability before the M2 Compose demonstration.
 
+### M1 implementation choices
+
+- Use Python 3.11.9 with SQLite 3.45.1 on the verified Windows environment. Pin the clean virtual environment's complete runtime and test dependency set so reviewers can reproduce the same client/server combination.
+- Use built-in sqlite3 and one parameterized insert. A single table and two operations do not justify an ORM or migration framework. Fresh per-operation connections simplify ownership across request threads at the cost of connection setup on each call.
+- Authenticate in middleware so a malformed body or path cannot bypass credential checks. Check Origin only when supplied, using an exact match against operator configuration. A bearer credential suffices for this loopback client. Cookie sessions and CSRF require a separate dashboard review.
+- Use a factory with injectable settings so every test can use its own token and file. Two factory instances can share a path deliberately for the restart test.
+
 ## Assumptions and review questions
 
 - One student operates a loopback-only installation with synthetic data. Which symptom and fixture should anchor the public walkthrough? The proposed first case is a seeded unhealthy flag.
