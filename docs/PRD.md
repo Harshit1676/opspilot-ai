@@ -14,9 +14,76 @@ A student operator should be able to demonstrate why a service failed, what evid
 | F6 | Human approval | Display target, proposed action, arguments, expected effect and evidence. Exercise approve, deny and expired decisions. Only a current approval can authorize execution. |
 | F7 | Restricted recovery | Clear one seeded fault on one allowlisted isolated service. Reject changed arguments, cross-service requests and replayed approvals. |
 | F8 | Recovery verification | Perform a fresh read-only probe after the action. A successful action receipt followed by a failing probe leaves the incident unresolved. |
-| F9 | Incident reports | Reopen a report showing timeline, cited observations, diagnosis or uncertainty, approval decision, attempted action and verification outcome where applicable. |
+| F9 | Incident reports | Reopen a report showing timeline, cited observations, diagnosis or uncertainty, approval decision with operator identity, decision timestamp and exact proposal revision, attempted action and verification outcome where applicable. |
 | F10 | Live execution dashboard | During a run, show ordered progress without a manual refresh. After disconnect, resume from the last event ID and display each event once. |
 | F11 | Automated evaluation and testing | Run deterministic scenarios for supported diagnosis, insufficient evidence, denied repair and failed verification. Report observed results and fixture versions. |
+
+## M1 incident API contract
+
+All three endpoints return JSON. The development API binds to loopback by default. The two incident endpoints require the configured local operator bearer token in the Authorization header.
+
+| Endpoint | Success |
+| --- | --- |
+| `GET /health` | Public liveness check. Return 200 with only `{"status":"ok"}`. |
+| `POST /api/v1/incidents` | Validate the request, persist the incident in SQLite and return 201 with the complete record. Creation grants no diagnostic or recovery authority. |
+| `GET /api/v1/incidents/{incident_id}` | Accept a UUID path parameter. Return 200 with the complete persisted record. |
+
+### Request and record
+
+The creation body accepts exactly three required string fields. Validate title and symptom lengths on the submitted strings, reject empty or whitespace-only values, and trim surrounding whitespace before storage. Match the service identifier exactly against local configuration.
+
+| Field | Validation |
+| --- | --- |
+| `title` | Up to 120 characters inclusive. |
+| `symptom` | Up to 2000 characters inclusive. |
+| `service_id` | The initial configured identifier is `order-service`. Reject unknown IDs. |
+
+Example creation request and corresponding 201 body (illustrative values):
+
+```json
+{"title":"Order submission stalled","symptom":"The order form times out.","service_id":"order-service"}
+```
+
+```json
+{
+  "incident_id": "b38dbcae-1a9b-4a0a-8965-127a1189b3ab",
+  "title": "Order submission stalled",
+  "symptom": "The order form times out.",
+  "service_id": "order-service",
+  "status": "open",
+  "created_at": "2026-12-02T09:30:00Z",
+  "updated_at": "2026-12-02T09:30:00Z"
+}
+```
+
+Generate a unique UUID on the server. Persist all seven response fields. Set the initial status to `open` and both timestamps to the creation instant. Serialize timestamps in RFC 3339 UTC with a trailing `Z`. Retrieval preserves the stored values.
+
+### Errors
+
+Use the same JSON envelope for all contract errors, including FastAPI validation failures. The stable code identifies the error class, the message is safe to display and fields lists offending parameter names. Use an empty array for request-wide errors. Omit submitted values, credentials and internal exception details.
+
+```json
+{"error":{"code":"validation_error","message":"Unknown service identifier.","fields":["service_id"]}}
+```
+
+| HTTP status | Code | Meaning |
+| --- | --- | --- |
+| 401 | `unauthenticated` | Missing or invalid bearer token on either incident endpoint. Authenticate before disclosing incident details. |
+| 403 | `forbidden` | An authenticated request fails an applicable authorization or origin policy. |
+| 404 | `incident_not_found` | The UUID is valid and the incident does not exist. |
+| 422 | `validation_error` | Invalid body, field, unknown service ID or malformed UUID. |
+
+### M1 acceptance tests
+
+| Case | Required assertion |
+| --- | --- |
+| Public health | Without credentials, health returns 200 and exactly the documented liveness body. |
+| Create and retrieve | An authenticated valid POST returns 201. Assert the seven fields, initial open status, a server-generated UUID and two equal, parseable UTC timestamps ending in Z. An authenticated GET returns 200 and the same record. |
+| Unique identifiers | Two successful creations with identical input receive distinct UUIDs. |
+| Invalid input | Exercise missing, extra, non-string, empty and whitespace-only fields. Accept title and symptom at their limits and reject each one character over. Reject a malformed path UUID. Assert 422 and the structured error. |
+| Unknown service and missing incident | Reject an unconfigured service with 422. Retrieve an unused valid UUID with valid credentials and assert 404. Check the distinct error codes. |
+| Access policy | Exercise missing and incorrect bearer tokens on both incident endpoints (401), and an authenticated request with a disallowed Origin (403). Check the error envelope and absence of reflected secrets. |
+| Restart durability | Create through the API, close the application and its database connection, start a fresh application against the same database file, and retrieve the identical record using the configured token. |
 
 ## Non-functional requirements
 

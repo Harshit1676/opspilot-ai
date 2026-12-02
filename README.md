@@ -2,7 +2,7 @@
 
 OpsPilot AI is a planned college demo of a software incident investigation. A student reports a failing demo service, follows the investigator's evidence, and decides whether to authorize a specific repair. A fresh health check determines the outcome.
 
-**Milestone 0 is ready for documentation review.** This repository contains the design and learning materials. The first runnable slice will be incident tracking. Implementation starts after review.
+**Milestone 0 corrections are ready for review.** The planned first slice is a loopback API with public health and bearer-protected incident creation and retrieval for `order-service`. It stores incidents in SQLite. Implementation awaits milestone approval. [M1 API contract and acceptance tests](docs/PRD.md#m1-incident-api-contract)
 
 ## Read in order
 
