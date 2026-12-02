@@ -1,0 +1,15 @@
+# Interview practice
+
+Use a concrete incident from the demo when answering. Each advanced question asks for a failure case or trade-off.
+
+| Topic | Foundational | Applied | Advanced |
+| --- | --- | --- | --- |
+| Agentic AI | What choice does the investigator make? | When should it ask for more evidence? | How would you detect a loop that makes distinct but irrelevant calls? |
+| Tool calling | What is a tool schema? | Where do invalid arguments get rejected? | Why can a schema-valid call still violate authorization? |
+| MCP | What do client and server each own? | How does a service expose a health observation? | What should happen if a discovered schema changes mid-run? |
+| LangGraph | What is a graph node? | What state survives an approval pause? | What happens if a resumed node already caused a side effect? |
+| FastAPI and data | What makes an incident ID useful? | How should the API respond to a stale proposal revision? | How do you keep a state transition and its audit event consistent? |
+| Security and Docker | Why isolate the demo target? | Which container needs write credentials? | Why would mounting the Docker socket undermine the recovery boundary? |
+| Observability | What is an evidence ID? | How does the dashboard resume after disconnect? | How can a report distinguish failed remediation from a failed verification probe? |
+| Testing | Why use a scripted model? | Which test demonstrates that denial prevents execution? | How would you assess live diagnosis quality without rewarding guesses? |
+| System design | Why start with SQLite? | Why use SSE for progress? | Which assumptions change first when two operators investigate the same service? |
