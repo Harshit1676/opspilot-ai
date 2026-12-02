@@ -8,6 +8,7 @@ from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from httpx import Response
 
+from backend.api import repository
 from backend.config import Settings
 from backend.main import create_app
 
@@ -84,12 +85,12 @@ def test_invalid_json(settings: Settings, payload: bytes) -> None:
 def test_unrelated_bad_request_keeps_status(settings: Settings) -> None:
     app = create_app(settings)
 
-    @app.get("/test-bad-request")
     def bad_request() -> None:
         raise HTTPException(400, detail="Internal diagnostic detail")
 
-    with TestClient(app) as client:
-        response = client.get("/test-bad-request")
+    app.dependency_overrides[repository] = bad_request
+    with TestClient(app, headers={"Authorization": f"Bearer {settings.token}"}) as client:
+        response = client.post(URL, json=BODY)
         assert_error(response, 400, "http_error")
         assert "Internal diagnostic detail" not in response.text
 
