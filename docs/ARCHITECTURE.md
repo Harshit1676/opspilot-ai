@@ -46,6 +46,23 @@ The MCP client has a five-second exchange budget and a 16 KiB cap per HTTP reply
 
 A crash before the terminal insert can leave the attempt unrecorded. A repeated POST creates a new run. This single-process model does not resume interrupted executions or coordinate multiple workers.
 
+## Implemented M3 investigation
+
+```mermaid
+flowchart LR
+    start[Commit running row] --> decide[Choose from current-run evidence]
+    decide -->|valid new call within budget| execute[Invoke MCP and commit evidence]
+    execute -->|validated observation| decide
+    execute -->|failure| finish[Save unresolved conclusion]
+    decide -->|stop or rejected choice| assess[Assess evidence and save conclusion]
+```
+
+The API shares one investigator lock between M2 and M3. State carries run ID, stored service ID, allowed tools, evidence, consumed steps, monotonic deadline, choice and final outcome. The deterministic LangChain adapter gets a copy of state. The graph validates the tool, exact service, strict arguments, duplicate calls and two-call budget. The total decision/tool budget is eight seconds, including repeated discovery. Each MCP exchange keeps its five-second deadline and 16 KiB cap. Both target GETs keep the two-second bound; health is capped at 1 KiB and events at 4 KiB. Event limits are integers from 1 through 4. See [investigator](../backend/investigator.py) and [client](../backend/mcp_client.py).
+
+Version 2 adds runs and immutable evidence in a SQLite transaction. Each evidence row has its own evidence and invocation IDs, tool arguments, result and recording time. Update/delete triggers protect recorded evidence. Execution commits the running row before discovery and each result before routing again. The terminal status and conclusion commit together. An inability to execute safely yields failed/unresolved, including a sanitized unexpected failure. A completed investigation may still be unresolved. Cancelled runs are interrupted. Startup reconciles every remaining running row as interrupted, citing its available evidence. This requires exclusive ownership by a single API worker. A crash during an outstanding call can leave that call without a result.
+
+Existing M2 rows remain retrievable at their original URL with their original IDs; the migration never invents lifecycle history for them. New M2 requests use the durable worker with a health-only policy and save a compatibility observation during finalization. [Repository](../backend/repository.py)
+
 ## Investigation and dashboard milestones
 
 ```mermaid

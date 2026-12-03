@@ -33,6 +33,14 @@ Use each exercise to prepare a short explanation or sketch during its milestone.
 5. [Observation.from_result](../backend/observations.py) separates observed health from inability to observe. `save_observation` commits the record and `read_run` retrieves it by incident and run ID. The operator token stays at the API. The diagnostic interface contains one read and has no repair endpoint or recovery credential.
 6. [M2 tests](../tests/test_observations.py) use ASGI transports between real SDK components. They inspect wire methods and the service GET, alter selected replies to test rejection, and reopen a migrated M1 database. The separate Compose demo exercises the actual network boundaries.
 
+## M3 investigation walkthrough
+
+1. `start_investigation` reloads the incident and `start_run` commits its new UUID before discovery. Query the investigations collection to recover the ID if the original HTTP request disconnects. [API](../backend/api.py)
+2. `choose` initially requests health. After the first commit it can stop or request events. The execute node calls `DiagnosticClient.invoke`, which checks arguments locally, discovers and validates both remote schemas, then invokes one tool. A bad catalog ends the run before a target GET. [Graph](../backend/investigator.py) · [MCP server](../diagnostics/server.py)
+3. `append_evidence` records the invocation, validated payload or failure. The next decision sees a fresh run-local list. An unhealthy reading alone leaves the cause unknown. [Storage](../backend/repository.py)
+4. In the live healthy run `e85c0f33`, health was normal at probe time; the operator received healthy_at_probe and one citation. Database-fault run `12093758` cited health `5c587b14`, event batch `1cad7f3c` and event `database-fault-1796287020-0`. Ambiguous run `bf19ecc1` also fetched events, but request_delayed explains no cause. Its unresolved conclusion cited both observations for operator review.
+5. `conclude` checks freshness (120 seconds), the unhealthy health reading and the event codes. Missing, stale or contradictory evidence cannot support the diagnosis. Tool and policy failures stop the graph, even when earlier reads succeeded. [Tests](../tests/test_investigations.py)
+
 ## Reflection after each milestone
 
 Record the scenario, the design choice you can now explain, one unexpected observation, the check that supports it and one remaining question. Distinguish measured results from proposed targets.

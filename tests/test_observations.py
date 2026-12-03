@@ -65,13 +65,16 @@ class Wire(httpx.ASGITransport):
                 result["structuredContent"]["status"] = "unexpected"
             elif self.fault == "oversized":
                 result["structuredContent"]["padding"] = "x" * 17000
+            elif self.fault == "unexpected_content":
+                result["content"] = [{"type": "text", "text": "unreviewed payload"}]
             return httpx.Response(200, headers={"content-type": "application/json"},
                                   stream=httpx.ByteStream(json.dumps(message).encode()))
         return response
 
 
 @asynccontextmanager
-async def gateway(fixture: Literal["healthy", "unhealthy"] = "healthy", fault: str = "") -> AsyncIterator[tuple[Wire, list[str]]]:
+async def gateway(fixture: Literal["healthy", "unhealthy", "database-fault", "ambiguous"] = "healthy",
+                  fault: str = "") -> AsyncIterator[tuple[Wire, list[str]]]:
     order = order_app(fixture)
     requests: list[str] = []
 
@@ -166,7 +169,7 @@ async def test_migration_operator_trigger_and_restart(tmp_path: Path) -> None:
         assert (await client.get(lookup)).status_code == 401
         assert (await client.get(lookup, headers=headers)).json() == saved
     with closing(sqlite3.connect(settings.db_path)) as db:
-        assert db.execute("PRAGMA user_version").fetchone() == (1,)
+        assert db.execute("PRAGMA user_version").fetchone() == (2,)
         assert db.execute("SELECT * FROM incidents").fetchall() == [row]
         assert db.execute("SELECT count(*) FROM observations").fetchone() == (1,)
 
@@ -174,11 +177,11 @@ async def test_migration_operator_trigger_and_restart(tmp_path: Path) -> None:
 async def test_future_schema_preserved(tmp_path: Path) -> None:
     path = tmp_path / "future.db"
     with closing(sqlite3.connect(path)) as db:
-        db.execute("PRAGMA user_version = 2")
+        db.execute("PRAGMA user_version = 3")
     with pytest.raises(RuntimeError, match="Unsupported"):
         IncidentRepository(path).initialize()
     with closing(sqlite3.connect(path)) as db:
-        assert db.execute("PRAGMA user_version").fetchone() == (2,)
+        assert db.execute("PRAGMA user_version").fetchone() == (3,)
         assert db.execute("SELECT name FROM sqlite_master").fetchall() == []
 
 

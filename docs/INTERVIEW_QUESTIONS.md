@@ -14,6 +14,14 @@ Use a concrete incident from the demo when answering. Each advanced question ask
 | Testing | Why use a scripted model? | Which test demonstrates that denial prevents execution? | How would you assess live diagnosis quality without rewarding guesses? |
 | System design | Why start with SQLite? | Why use SSE for progress? | Which assumptions change first when two operators investigate the same service? |
 
+## M3 review prompts
+
+- Why do the healthy and ambiguous fixtures consume different numbers of tool calls?
+- What distinguishes a completed unresolved investigation from a failed or interrupted one?
+- Which database commits can an operator rely on if the process dies during the second MCP call?
+- Why cite both evidence UUIDs and synthetic event IDs? What prevents a previous run's successful probe from supporting the current diagnosis?
+- How do adapter choice validation, MCP catalog validation and local payload validation protect different boundaries?
+
 ## M2 review prompts
 
 - **Foundational:** Which component owns the service URL, and what does the investigator learn during discovery?
