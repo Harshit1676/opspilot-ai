@@ -52,3 +52,22 @@
 - Added bounded event reads, conditional graph decisions, evidence citations, durable run start, per-call commits and restart reconciliation. Preserved the M2 health-only endpoint and historical observations. Updated schema-version expectations in the M2 migration tests for the new migration.
 - All 75 tests passed locally on Python 3.11.9 (36 M1, 15 M2, 24 M3). They include rejection of unexpected MCP content alongside a valid structured payload. Pip check succeeded and the installed environment satisfied the existing pins with the package index disabled. The workflow and dependencies required no changes.
 - Docker Desktop initially had an unreachable Linux engine. Started Desktop and ran the isolated opspilot-m3-review project. Three real MCP traces produced healthy_at_probe, synthetic_database_unreachable and insufficient_evidence. All three run snapshots matched subsequent API reads. Project-scoped Compose down removed the containers and networks. Hosted M3 CI requires publication approval.
+
+## 2026-12-03 · M3 review and M4 controlled recovery
+
+M3 passed independent review. PR #4 merged at `6e6bd3df7c3fc671d23f9f3348e70ae1d8a37c05`. Push-to-main CI passed all 75 tests. M4 started on a clean local branch at that commit. [M3 main CI](https://github.com/Harshit1676/opspilot-ai/actions/runs/47075135945)
+
+Implemented the approved single-worker design with a separate approval authority, two independently verified service boundaries, transactional target receipts, and fresh read-only health verification. The target rechecks expiry under its write lock immediately before the effect. The executor commits its reservation before I/O and attaches the signed grant only to the one mutation call. [Architecture](ARCHITECTURE.md#implemented-m4-controlled-recovery)
+
+Python 3.11.9 passed all 117 offline tests in 17.93 seconds (75 existing cases and 42 M4 cases). The migration selection passed four tests. Two initializations against a populated v2 fixture preserved all four legacy tables' records and passed the foreign key check. The earlier schema tests now expect v3 and reject v4. Pip check passed with the existing pins, including PyJWT 2.15.1 and cryptography 51.0.0.
+
+The live walkthrough used Docker Engine 29.10.1 and disposable project `opspilot-m4-e44bcf602065`. Counts below were read directly from the target database after each case.
+
+| Case | Execution or proposal | Terminal trace | Effects / receipts |
+| --- | --- | --- | --- |
+| Success | execution `d703712c-4fba-4508-bfe5-80202615e075` | Applied receipt, fresh healthy probe, resolved | 1 / 1 |
+| Denial | proposal `365ccf9c-4a98-4321-ad73-e22f658844c4` | Denied, unresolved, zero execution IDs | 0 / 0 |
+| Dropped response after commit | execution `ed4f868b-9ac2-41f0-9c52-e746cbdcf6af` | One dispatch, one receipt lookup, fresh healthy probe, resolved | 1 / 1 |
+| Diagnostics stopped after commit | execution `c9c14624-0dd4-4ceb-86a4-3320e1a19e61` | Applied receipt retained, two unavailable probes, unresolved | 1 / 1 |
+
+The harness removed its disposable containers, networks, target volume and project image tags. A manual deployment retains its named volume across normal shutdown. An uncertain execution requires independent operator investigation. Hosted M4 CI awaits publication approval.

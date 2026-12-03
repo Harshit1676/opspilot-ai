@@ -91,6 +91,21 @@ Under `/api/v1/incidents/{incident_id}/investigations`, POST waits for a new run
 
 A terminal conclusion has outcome supported or unresolved, a reason, evidence IDs and any supporting event IDs. Operators can find an interrupted run from the collection after restart. A follow-up POST starts a new run. M1 incidents and the M2 observation-shaped responses on `/runs` retain their original contracts.
 
+## Controlled recovery API
+
+The loopback operator API applies the existing bearer and Origin checks to every recovery resource. The server maps the authenticated credential to a configured operator ID. All resource paths below are relative to `/api/v1/incidents/{incident_id}/recoveries`.
+
+| Request | Contract |
+| --- | --- |
+| POST collection with `{"run_id":"<uuid>"}` | 201 with a proposal derived from a completed, supported investigation of this incident. An identical source returns its existing proposal. |
+| GET `/{proposal_id}` | 200 with the current revision, cited evidence, digest, expected effect, expiry, decision, execution ID, receipt, verification attempts and ordered events. |
+| POST `/{proposal_id}/revisions` with `{"expected_revision":1,"run_id":"<new uuid>"}` | 201 after replacing the current pointer with a newly derived immutable revision. Only a still-pending revision can change. |
+| POST `/{proposal_id}/decisions` with `{"revision":1,"digest":"<returned digest>","decision":"approve"}` | 202 for an active execution. Read the recovery resource for the final result. Denial uses `deny` and returns 200. Matching retries return the existing execution or terminal record. |
+
+Reject missing authentication (401), disallowed Origin or disabled recovery (403), missing incident-scoped records (404), conflicting or expired decisions and ineligible evidence (409), and malformed or extra request fields (422). Use the existing error envelope. Decision time and identity are server-owned. Recovery clock fields use UTC Unix seconds. M1 incident status remains open; recovery state and outcome belong to the separate resource.
+
+A resolved recovery requires approval of the exact revision, an applied target receipt, and an independent fresh healthy observation. Denial, expiry or unsuccessful verification ends unresolved. A known pre-dispatch failure or target precondition rejection ends failed. An unconfirmed effect after possible dispatch ends uncertain and blocks replacement recovery. [Operator routes](../backend/recovery_api.py)
+
 ## Non-functional requirements
 
 - **Safety and privacy.** Test malformed input, instruction-like log lines and unknown targets. The policy boundary must reject unauthorized calls. Check that seeded credential markers never appear in stored evidence, prompts or browser events.

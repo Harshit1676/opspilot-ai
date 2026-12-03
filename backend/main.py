@@ -6,6 +6,8 @@ from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException
 
 from .api import router
+from .recovery_api import router as recovery_router
+from .recovery_executor import Recovery
 from .auth import protect_incidents
 from .config import Settings
 from .errors import handle_api_error, handle_http, handle_internal, handle_validation, ApiError
@@ -22,6 +24,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         repo.initialize()
+        if app.state.recovery is not None:
+            await app.state.recovery.resume()
         yield
 
     app = FastAPI(title="OpsPilot AI", lifespan=lifespan)
@@ -33,5 +37,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_exception_handler(RequestValidationError, handle_validation)
     app.add_exception_handler(HTTPException, handle_http)
     app.add_exception_handler(Exception, handle_internal)
+    app.state.recovery = Recovery.configured(settings)
     app.include_router(router)
+    app.include_router(recovery_router)
     return app

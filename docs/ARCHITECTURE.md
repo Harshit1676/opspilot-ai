@@ -63,6 +63,39 @@ Version 2 adds runs and immutable evidence in a SQLite transaction. Each evidenc
 
 Existing M2 rows remain retrievable at their original URL with their original IDs; the migration never invents lifecycle history for them. New M2 requests use the durable worker with a health-only policy and save a compatibility observation during finalization. [Repository](../backend/repository.py)
 
+## Implemented M4 controlled recovery
+
+```mermaid
+flowchart LR
+  O[Authenticated operator] --> A[Approval API]
+  A -->|Atomic decision and intent| C[(Control SQLite v3)]
+  C --> E[Single executor]
+  E -->|Reserved delivery and signed grant| R[Recovery MCP]
+  R -->|Fixed authenticated POST or receipt GET| T[Persistent order service]
+  T -->|Atomic fault change and receipt| V[(Target SQLite v1)]
+  E -->|Fresh read after applied receipt| D[Diagnostic MCP]
+  D -->|GET health| T
+  E -->|Verification and outcome| C
+```
+
+**Proposal and authority.** Read the incident's completed M3 run and verify its health, fault event, freshness and citations. Only the recovery fixture emits the eligible `db-<instance UUID>-<sample epoch>` event. Bind its UUID, action, arguments, target, source run, revision, expected effect and expiry in a versioned canonical JSON digest. Insert each revision immutably. A single authenticated operator can accept or deny the displayed digest. Commit the decision and stable execution intent in the same transaction. [Storage](../backend/recovery_store.py) · [Wire models](../diagnostics/recovery_contract.py)
+
+**Service boundaries.** The host approval authority signs Ed25519 using PyJWT and cryptography. Two independent verifiers pin EdDSA, issuer, audience, purpose, complete binding and expiry. The executor sends the grant in a header only on the single authorized MCP mutation request. Each hop also requires its own bearer credential. Receipt lookup needs hop authentication and the execution UUID. Diagnostics retains its two read-only tools. The internal target accepts a single fixed action. Its named volume is the only persistent writable container path for this flow. Trust the local host administrator, private runtime configuration, isolated networks and target database. [Client](../backend/recovery_client.py) · [Gateway](../diagnostics/recovery_server.py) · [Target](../diagnostics/recovery_target.py)
+
+| Durable phase | Next action after commit or restart |
+| --- | --- |
+| awaiting_approval | Keep the original expiry. Deny or expire to unresolved. Approve and reserve one immutable intent to enter ready. |
+| ready | Reload matching approval and current revision. Commit dispatch reservation before network I/O. Expired or invalid authorization fails closed. |
+| dispatch_reserved | A live worker sends once. A restarted worker can only read receipts. Missing receipt can race an in-flight effect. After two inconclusive reads, enter uncertain. |
+| verifying | A matching applied receipt has committed locally. Reserve each diagnostic invocation before its GET. Validate time, service, execution, receipt and approval before committing the verification evidence and outcome. |
+| terminal | Resolved, unresolved, failed and uncertain are durable. Uncertain holds the service reservation until operator investigation outside M4. |
+
+**Transactions and budgets.** The additive v2→v3 migration creates recovery tables and immutability triggers in the existing startup transaction. Runtime writes use foreign keys and expected-state updates. No transaction spans network I/O. Target-side `BEGIN IMMEDIATE` serializes duplicate deliveries. Under the write lock, an existing execution ID returns its matching receipt or rejects a conflicting binding. For a new ID, the target reads UTC again immediately before the conditional fault update. Failure to insert the receipt rolls back the entire effect. A missing response triggers authenticated receipt lookup with the original ID. [Executor](../backend/recovery_executor.py)
+
+Evidence is valid for 120 seconds. Approval expires at the earlier of the oldest evidence cutoff or proposal creation plus 120 seconds. Dispatch expires at the earlier of that expiry or approval plus five seconds. The overall deadline is 20 seconds after approval. Waiting consumes no M3 steps. Persisted events reserve one dispatch, up to two receipt reads and two health probes. A crash can spend an attempt without producing a result. Verification requires a new target timestamp strictly after its reservation, no earlier than the target receipt, and within the remaining deadline. An applied receipt survives unsuccessful verification.
+
+Both stores assume a trustworthy synchronized UTC clock. Per-call asyncio timeouts bound elapsed I/O in-process. On restart the control plane compares UTC with saved events and deadlines. A rollback between observations that still falls inside the authorized window can go undetected. Host compromise, loss of the target volume and multi-worker coordination are outside this guarantee.
+
 ## Investigation and dashboard milestones
 
 ```mermaid

@@ -22,6 +22,14 @@ Use a concrete incident from the demo when answering. Each advanced question ask
 - Why cite both evidence UUIDs and synthetic event IDs? What prevents a previous run's successful probe from supporting the current diagnosis?
 - How do adapter choice validation, MCP catalog validation and local payload validation protect different boundaries?
 
+## M4 review prompts
+
+- **Foundational.** Which persisted fact authorizes the repair? Which fact proves it was applied? Which additional observation supports resolved?
+- **Applied.** If revision 2 changes only the fault instance UUID, where will a decision for revision 1 fail? How would a direct caller fare with only diagnostic access?
+- **Applied.** Walk through a target blocked on SQLite's write lock until the grant expires. Explain why checking only at HTTP ingress would be insufficient.
+- **Advanced.** Compare two crashes immediately after dispatch reservation and immediately after target commit. Which records survive, which calls are permitted on restart, and when is uncertainty unavoidable?
+- **Advanced.** What can a pinned public key verify? What does it leave dependent on clock integrity, single-worker ownership and retention of the target volume?
+
 ## M2 review prompts
 
 - **Foundational:** Which component owns the service URL, and what does the investigator learn during discovery?
