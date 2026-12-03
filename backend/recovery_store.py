@@ -3,14 +3,14 @@
 import re
 import sqlite3
 from collections.abc import Iterator
-from contextlib import closing, contextmanager
+from contextlib import contextmanager
 from pathlib import Path
 from uuid import UUID, uuid4
 
 from diagnostics.recovery_contract import Arguments, Clock, Intent, Receipt, Revision
 
 from .errors import ApiError
-from .repository import IncidentRepository
+from .repository import IncidentRepository, connection
 from .runs import Run
 
 
@@ -122,9 +122,8 @@ class RecoveryStore:
 
     @contextmanager
     def transaction(self) -> Iterator[sqlite3.Connection]:
-        with closing(sqlite3.connect(self.path)) as db, db:
+        with connection(self.path) as db, db:
             db.row_factory = sqlite3.Row
-            db.execute("PRAGMA foreign_keys=ON")
             db.execute("BEGIN IMMEDIATE")
             yield db
 

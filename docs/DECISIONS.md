@@ -49,6 +49,12 @@ Proposals for milestone review, 2026-12-02.
 - Reserve attempts before I/O and consume them across restart. A crash between reservation and send can leave an uncertain result with zero actual effects. Automating a second send would complicate this single-worker teaching example.
 - Use the existing read-only health tool for verification. A validated applied receipt and a later healthy observation answer different questions. Unavailable diagnostics preserve the applied receipt and leave recovery unresolved.
 
+### M4 independent review corrections
+
+- Reuse the reserved probe UUID as a single-use challenge. MCP metadata carries the target echo while preserving the public health schema and the two-tool diagnostic catalog. This adds a correlation check without a new database column. Authenticity still depends on the trusted target and gateway.
+- Enable SQLite foreign keys at the control-plane connection boundary. SQLite enforces them per connection, so a migration or one write handler cannot enable them for later operations. Transaction ownership remains with each caller.
+- Use one argument-schema comparator for diagnostics and recovery. Additional constraints, fields, output schemas or pages can change what a signed call means. Rejecting drift requires deliberate review when a tool contract changes.
+
 ## Assumptions and review questions
 
 - One student operates a loopback-only installation with synthetic data. Which symptom and fixture should anchor the public walkthrough? The proposed first case is a seeded unhealthy flag.

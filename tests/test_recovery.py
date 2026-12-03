@@ -1,5 +1,6 @@
 """M4 boundary tests use real SDK sessions, generated signing keys and disposable databases."""
 
+import json
 import secrets
 import sqlite3
 from collections.abc import AsyncIterator
@@ -22,15 +23,22 @@ from backend.config import Settings
 from backend.errors import ApiError
 from backend.main import create_app
 from backend.mcp_client import DiagnosticClient
-from backend.observations import ProbeResult
+from backend.observations import Observation, ProbeResult, VerificationResult
 from backend.recovery_client import RecoveryClient
 from backend.recovery_executor import ApprovalAuthority, Recovery
 from backend.recovery_store import RecoveryStore
-from backend.repository import IncidentRepository
+from backend.repository import IncidentRepository, connection
 from backend.runs import Conclusion, Evidence
 from backend.schemas import IncidentCreate
 from backend.service import create_incident
-from diagnostics.contracts import EVENTS, TOOL, Event, Health, RecentEvents
+from diagnostics.contracts import (
+    CHALLENGE_META,
+    EVENTS,
+    TOOL,
+    Event,
+    Health,
+    RecentEvents,
+)
 from diagnostics.recovery_contract import APPLY, PATH, Intent, Receipt
 from diagnostics.recovery_server import create_gateway
 from diagnostics.recovery_target import Target, create_target
@@ -250,11 +258,12 @@ async def test_recovery_paths(rig: Rig, case: str, monkeypatch: pytest.MonkeyPat
                 db.execute("UPDATE fixture SET instance=?", (str(uuid4()),))
         if case in ("stale", "unhealthy", "unavailable"):
 
-            async def observe(service_id: str) -> ProbeResult:
+            async def observe(service_id: str, *, challenge: str) -> ProbeResult:
                 if case == "unavailable":
                     return ProbeResult(outcome="mcp_unavailable")
                 when = rig.clock() - (30 if case == "stale" else 0)
-                return ProbeResult(
+                return VerificationResult(
+                    challenge=challenge,
                     outcome="observed",
                     health=Health(
                         service_id=service_id,
@@ -528,6 +537,8 @@ async def test_gateway_rejects_wrong_credential_and_extra_arguments(rig: Rig) ->
                 APPLY, {"execution_id": str(intent.execution_id), "override": True}
             )
             assert result.isError
+            noncanonical = await session.call_tool(APPLY, {"execution_id": intent.execution_id.hex})
+            assert noncanonical.isError
     assert rig.counts() == (0, 0)
 
 
@@ -574,6 +585,186 @@ async def test_wrong_receipt_cannot_resolve(rig: Rig, monkeypatch: pytest.Monkey
     assert record["state"] == "uncertain" and record["receipt"] is None and record["verification"] == []
 
 
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    "fault", ["none", "target_missing", "target_mismatch", "wire_missing", "wire_mismatch", "replay"]
+)
+async def test_verification_challenge_end_to_end(rig: Rig, fault: str) -> None:
+    rig.decide()
+    challenges: list[str] = []
+    saved: dict = {}
+    target = create_target(rig.target, rig.target_token, rig.key.public_key())
+    peer = httpx.ASGITransport(app=target)
+
+    def reply(body: dict) -> httpx.Response:
+        return httpx.Response(
+            200,
+            headers={"content-type": "application/json"},
+            stream=httpx.ByteStream(json.dumps(body).encode()),
+        )
+
+    async def target_wire(request: httpx.Request) -> httpx.Response:
+        assert request.method == "GET" and request.url.path == "/verification/health"
+        challenge = request.url.params["challenge"]
+        with rig.store.transaction() as db:
+            assert (
+                db.execute("SELECT kind FROM recovery_events WHERE invocation=?", (challenge,)).fetchone()[0]
+                == "probe"
+            )
+        challenges.append(challenge)
+        response = await peer.handle_async_request(request)
+        body = json.loads(await response.aread())
+        assert body["challenge"] == challenge
+        if fault == "target_missing":
+            del body["challenge"]
+        if fault == "target_mismatch":
+            body["challenge"] = str(uuid4())
+        if fault == "replay":
+            if not saved:
+                saved.update(body)
+                del body["challenge"]  # Force a second independent reservation.
+            else:
+                body["challenge"] = saved["challenge"]  # Old echo with an otherwise fresh sample.
+        return reply(body)
+
+    server = create_server(httpx.MockTransport(target_wire)).streamable_http_app()
+    mcp = httpx.ASGITransport(app=server)
+
+    async def mcp_wire(request: httpx.Request) -> httpx.Response:
+        response = await mcp.handle_async_request(request)
+        if json.loads(await request.aread())["method"] != "tools/call":
+            return response
+        body = json.loads(await response.aread())
+        if fault == "wire_missing":
+            del body["result"]["_meta"]
+        if fault == "wire_mismatch":
+            body["result"]["_meta"][CHALLENGE_META] = str(uuid4())
+        return reply(body)
+
+    async with rig.connected(), server.router.lifespan_context(server):
+        rig.service.diagnostic = DiagnosticClient(httpx.MockTransport(mcp_wire))
+        await rig.service.drive(rig.pid)
+    record = rig.snapshot()
+    assert record["state"] == ("resolved" if fault == "none" else "unresolved")
+    assert [v["invocation"] for v in record["verification"]] == challenges
+    assert len(set(challenges)) == len(challenges) == (1 if fault == "none" else 2)
+    assert record["receipt"]["outcome"] == "applied" and rig.counts() == (1, 1)
+
+
+@pytest.mark.parametrize("echo", ["missing", "other"])
+def test_executor_requires_own_challenge_even_with_fresh_timestamp(rig: Rig, echo: str) -> None:
+    rig.decide()
+    _, intent, _, _, _ = rig.service._claim(rig.pid)
+    rig.service._save_receipt(rig.pid, intent, rig.target.apply(intent))
+    _, _, invocation, started, _ = rig.service._claim(rig.pid)
+    health = Health(
+        service_id="order-service", status="healthy", observed_at=datetime.fromtimestamp(rig.clock(), UTC)
+    )
+    result = (
+        ProbeResult(outcome="observed", health=health)
+        if echo == "missing"
+        else VerificationResult(outcome="observed", health=health, challenge=str(uuid4()))
+    )
+    rig.service._save_probe(rig.pid, intent, invocation, started, result)
+    assert rig.snapshot()["state"] == "verifying"
+    assert rig.snapshot()["verification"][0]["outcome"] == "invalid_probe"
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    "defect",
+    [
+        "page",
+        "empty_cursor",
+        "missing",
+        "duplicate",
+        "unexpected",
+        "extra_property",
+        "constraint",
+        "root_constraint",
+        "wrong_type",
+        "duplicate_required",
+        "output_schema",
+        "wrong_argument",
+    ],
+)
+async def test_catalog_rejection_precedes_mutation(rig: Rig, defect: str) -> None:
+    rig.decide()
+    target = create_target(rig.target, rig.target_token, rig.key.public_key())
+    gateway = create_gateway(
+        rig.hop, rig.target_token, rig.key.public_key(), rig.clock, httpx.ASGITransport(app=target)
+    )
+    peer = httpx.ASGITransport(app=gateway)
+    methods = []
+    grant_carriers = []
+
+    async def wire(request: httpx.Request) -> httpx.Response:
+        method = json.loads(await request.aread())["method"]
+        methods.append(method)
+        if "x-opspilot-grant" in request.headers:
+            grant_carriers.append(method)
+        response = await peer.handle_async_request(request)
+        if method != "tools/list":
+            return response
+        body = json.loads(await response.aread())
+        catalog = body["result"]
+        tools = catalog["tools"]
+        # Corrupt the receipt tool even though the pending call is a mutation.
+        tool = next(t for t in tools if t["name"] != APPLY)
+        schema = tool["inputSchema"]
+        field = schema["properties"]["execution_id"]
+        if defect in ("page", "empty_cursor"):
+            catalog["nextCursor"] = "more" if defect == "page" else ""
+        elif defect == "missing":
+            tools.remove(tool)
+        elif defect == "duplicate":
+            tool["name"] = APPLY
+        elif defect == "unexpected":
+            tool["name"] = "other"
+        elif defect == "extra_property":
+            schema["properties"]["other"] = {"type": "string"}
+        elif defect == "constraint":
+            field["enum"] = ["unsupported"]
+        elif defect == "root_constraint":
+            schema["additionalProperties"] = False
+        elif defect == "wrong_type":
+            field["type"] = "integer"
+        elif defect == "duplicate_required":
+            schema["required"].append("execution_id")
+        elif defect == "wrong_argument":
+            schema["properties"] = {"id": field}
+            schema["required"] = ["id"]
+        elif defect == "output_schema":
+            tool["outputSchema"] = {"type": "object"}
+        return httpx.Response(
+            200,
+            headers={"content-type": "application/json"},
+            stream=httpx.ByteStream(json.dumps(body).encode()),
+        )
+
+    async with gateway.router.lifespan_context(gateway):
+        rig.service.client = RecoveryClient(rig.hop, httpx.MockTransport(wire))
+        await rig.service.drive(rig.pid)
+    assert "tools/list" in methods and "tools/call" not in methods and not grant_carriers
+    assert rig.snapshot()["reason"] == "mutation_not_sent" and rig.counts() == (0, 0)
+
+
+def test_foreign_keys_reject_orphan_and_roll_back_finalization(rig: Rig) -> None:
+    for _ in range(2):
+        with connection(rig.repo.path) as db:
+            assert db.execute("PRAGMA foreign_keys").fetchone() == (1,)
+    with rig.store.transaction() as db:
+        assert db.execute("PRAGMA foreign_keys").fetchone()[0] == 1
+    run = rig.repo.start_run(rig.incident, "order-service")
+    orphan = Observation.from_result(uuid4(), "order-service", ProbeResult(outcome="timeout"))
+    with pytest.raises(sqlite3.IntegrityError, match="FOREIGN KEY"):
+        rig.repo.finish_run(
+            run, "failed", Conclusion(outcome="unresolved", reason="test", evidence_ids=[]), orphan
+        )
+    assert rig.repo.read_run(rig.incident, run).status == "running"
+    assert rig.repo.get_observation(orphan.incident_id, orphan.run_id) is None
+
+
 def test_migration_from_populated_v2_is_additive(rig: Rig, tmp_path: Path) -> None:
     path = tmp_path / "version2.sqlite3"
     # Build a separate v2 fixture using only its four original tables and indexes.
@@ -609,7 +800,8 @@ def test_migration_from_populated_v2_is_additive(rig: Rig, tmp_path: Path) -> No
         before = [old.execute(f"SELECT * FROM {n}").fetchall() for n in names]
     for _ in range(2):
         IncidentRepository(path).initialize()
-        with closing(sqlite3.connect(path)) as db:
+        with connection(path) as db:
+            assert db.execute("PRAGMA foreign_keys").fetchone() == (1,)
             assert db.execute("PRAGMA user_version").fetchone() == (3,)
             assert db.execute("PRAGMA foreign_key_check").fetchall() == []
             assert [db.execute(f"SELECT * FROM {n}").fetchall() for n in names] == before

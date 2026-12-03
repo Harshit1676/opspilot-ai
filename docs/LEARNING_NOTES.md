@@ -49,6 +49,12 @@ Use each exercise to prepare a short explanation or sketch during its milestone.
 4. In the live lost-response case the target had one effect and one receipt. The control timeline showed dispatch, receipt lookup, verification reservation, healthy evidence, then resolved. Locate the transaction that guarantees a duplicate delivery returns the existing receipt. [Target](../diagnostics/recovery_target.py)
 5. In the failed-verification case diagnostics stopped after the applied receipt. Two independent probe attempts were unavailable. Explain why the recorded result is unresolved and where the evidence for the successful mutation remains. [Live operator walkthrough](../tests/live_recovery_demo.py)
 
+### Review exercises for controlled recovery
+
+1. Follow a probe invocation UUID from its committed reservation through MCP metadata to the target and back. Predict what happens when an earlier response supplies fresh-looking health with the previous challenge. The applied receipt remains available for inspection. [Verification tests](../tests/test_recovery.py)
+2. Trace the legacy observation insert in `finish_run`. An orphan observation now fails its foreign key check even on a newly opened connection. The surrounding transaction rolls the attempted terminal state change back too. [Repository](../backend/repository.py)
+3. Add an unexpected constraint to the advertised receipt lookup schema in the catalog test. The executor checks the whole catalog before mutation. The test inspects the JSON-RPC methods, grant-bearing requests and target database counts. [Recovery client](../backend/recovery_client.py)
+
 ## Reflection after each milestone
 
 Record the scenario, the design choice you can now explain, one unexpected observation, the check that supports it and one remaining question. Distinguish measured results from proposed targets.

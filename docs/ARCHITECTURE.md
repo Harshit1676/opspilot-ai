@@ -96,6 +96,10 @@ Evidence is valid for 120 seconds. Approval expires at the earlier of the oldest
 
 Both stores assume a trustworthy synchronized UTC clock. Per-call asyncio timeouts bound elapsed I/O in-process. On restart the control plane compares UTC with saved events and deadlines. A rollback between observations that still falls inside the authorized window can go undetected. Host compromise, loss of the target volume and multi-worker coordination are outside this guarantee.
 
+**Verification correlation.** Each probe reserves a unique UUID in `recovery_events` before I/O. That invocation ID travels as `opspilot/verification-challenge` in MCP request metadata. Only this opt-in path issues a fixed read-only GET to `/verification/health` on the persistent target. The target returns its sampled health and the supplied challenge. The gateway validates the target's echo and forwards it in MCP result metadata. The client checks the echo, and the executor matches it to the persisted reservation for this execution and revision. Timestamp, service, approval and applied-receipt checks still apply. Ordinary health calls retain their existing arguments, GET and response shape. A compromised trusted target or gateway can echo a challenge alongside fabricated health.
+
+All control-plane SQLite operations use the same connection factory, which enables foreign keys before transactions. Recovery discovery checks both complete input schemas and their expected absent output schemas before any tool call. Display titles may differ. An incompatible catalog fails before the transport releases the grant. [Control repository](../backend/repository.py) · [Catalog validation](../backend/mcp_catalog.py)
+
 ## Investigation and dashboard milestones
 
 ```mermaid

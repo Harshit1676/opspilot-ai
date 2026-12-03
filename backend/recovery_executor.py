@@ -22,7 +22,7 @@ from diagnostics.recovery_contract import (
 
 from .config import Settings
 from .mcp_client import DiagnosticClient
-from .observations import ProbeResult
+from .observations import ProbeResult, VerificationResult
 from .recovery_client import BeforeDispatch, RecoveryClient
 from .recovery_store import RecoveryStore
 
@@ -172,6 +172,8 @@ class Recovery:
             outcome = result.outcome if result.outcome != "observed" else "invalid_probe"
             if (
                 health
+                and isinstance(result, VerificationResult)
+                and result.challenge == invocation
                 and result.outcome == "observed"
                 and health.service_id == intent.proposal.service_id
                 and receipt.binding == intent
@@ -203,7 +205,7 @@ class Recovery:
                 try:
                     async with asyncio.timeout(min(5, remaining)):
                         if kind == "probe":
-                            result = await self.diagnostic.observe(intent.proposal.service_id)
+                            result = await self.diagnostic.observe(intent.proposal.service_id, challenge=invocation)
                         else:
                             receipt = await self.client.call(intent.execution_id, grant)
                 except BeforeDispatch:

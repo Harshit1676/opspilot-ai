@@ -16,7 +16,14 @@ from fastapi.responses import JSONResponse
 from starlette.middleware.base import RequestResponseEndpoint
 from starlette.responses import Response
 
-from .contracts import MAX_EVENTS, Event, Health, RecentEvents
+from .contracts import (
+    MAX_EVENTS,
+    UUID4_PATTERN,
+    Event,
+    Health,
+    RecentEvents,
+    VerificationHealth,
+)
 from .recovery_contract import (
     PATH,
     Clock,
@@ -110,6 +117,10 @@ def create_target(target: Target, token: str, key: Ed25519PublicKey) -> FastAPI:
             status="unhealthy" if active else "healthy",
             observed_at=datetime.fromtimestamp(target.clock(), UTC),
         )
+
+    @app.get("/verification/health")
+    def verification_health(challenge: str = Query(pattern=UUID4_PATTERN)) -> VerificationHealth:
+        return VerificationHealth(**health().model_dump(), challenge=challenge)
 
     @app.get("/events")
     def events(limit: int = Query(ge=1, le=MAX_EVENTS)) -> RecentEvents:

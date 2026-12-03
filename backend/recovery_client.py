@@ -10,6 +10,8 @@ from mcp.client.streamable_http import streamable_http_client
 from diagnostics.recovery_contract import APPLY, LOOKUP, Receipt
 from diagnostics.transport import LimitedTransport
 
+from .mcp_catalog import matches_arguments
+
 
 class BeforeDispatch(Exception):
     """No mutation request carrying the grant left this client."""
@@ -68,23 +70,14 @@ class RecoveryClient:
         ):
             await session.initialize()
             catalog = await session.list_tools()
-            expected = {APPLY: {"execution_id"}, LOOKUP: {"execution_id"}}
+            expected = {APPLY, LOOKUP}
             if (
-                catalog.nextCursor
+                catalog.nextCursor is not None
                 or len(catalog.tools) != 2
-                or {t.name for t in catalog.tools} != set(expected)
+                or {t.name for t in catalog.tools} != expected
+                or not all(matches_arguments(t, {"execution_id": {"type": "string"}}) for t in catalog.tools)
             ):
                 return None
-            for tool in catalog.tools:
-                schema = tool.inputSchema
-                fields = schema.get("properties", {})
-                if (
-                    schema.get("type") != "object"
-                    or set(fields) != expected[tool.name]
-                    or set(schema.get("required", [])) != set(fields)
-                    or any(v.get("type") != "string" for v in fields.values())
-                ):
-                    return None
             args = {"execution_id": str(execution_id)}
 
             result = await session.call_tool(APPLY if mutate else LOOKUP, args)

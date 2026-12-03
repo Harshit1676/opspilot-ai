@@ -45,6 +45,12 @@ class RecoveryMCP(FastMCP):
             or not isinstance(arguments["execution_id"], str)
         ):
             return failure("invalid_request")
+        raw_id = arguments["execution_id"]
+        try:
+            if str(UUID(raw_id)) != raw_id:
+                return failure("invalid_request")
+        except ValueError:
+            return failure("invalid_request")
         return await super().call_tool(name, arguments)
 
 

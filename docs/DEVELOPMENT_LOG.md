@@ -71,3 +71,18 @@ The live walkthrough used Docker Engine 29.10.1 and disposable project `opspilot
 | Diagnostics stopped after commit | execution `c9c14624-0dd4-4ceb-86a4-3320e1a19e61` | Applied receipt retained, two unavailable probes, unresolved | 1 / 1 |
 
 The harness removed its disposable containers, networks, target volume and project image tags. A manual deployment retains its named volume across normal shutdown. An uncertain execution requires independent operator investigation. Hosted M4 CI awaits publication approval.
+
+## 2026-12-04 · M4 independent review corrections
+
+PR #5 received a conditional pass at `779b6141da4e5d3c8a033810ee7eec47808e4b8c`. Each verification GET now carries the durably reserved invocation UUID to the target and checks the returned echo before resolution. The control repositories enable foreign keys on every connection, including migration and legacy finalization. The recovery client validates both complete tool contracts before releasing a mutation grant.
+
+The full offline suite passed 138 tests in 30.97 seconds, including the original 117. The 21 additional cases cover correlation across the target and MCP boundaries, stale/replayed evidence, orphan rejection and rollback, and rejected catalogs with zero mutation requests. The populated v2 migration test additionally checks foreign-key enforcement and preserved rows across two initializations. Ruff on all affected Python files, pip check and Git whitespace checks passed.
+
+| Repeated live Compose case | Execution or proposal | Result | Target effects / receipts |
+| --- | --- | --- | --- |
+| Approved repair | execution `0919e6f5-ed3a-4213-aabb-ca2c99b51aee` | Correlated fresh healthy probe, resolved | 1 / 1 |
+| Denied | proposal `3d5d8988-117a-45bf-b6d6-40ce5384d54b` | Unresolved, no execution ID | 0 / 0 |
+| Response dropped after target commit | execution `ba12b63a-a518-47ea-88cb-c97199c9ca4f` | One dispatch, one lookup, fresh healthy probe, resolved | 1 / 1 |
+| Diagnostics stopped after target commit | execution `d9c99b55-10d2-45b4-898c-9683f286f2ea` | Two unavailable probes, applied receipt retained, unresolved | 1 / 1 |
+
+Project-label checks for `opspilot-m4-e751c7cc35c6` returned zero containers, networks, volumes and image tags after cleanup.
