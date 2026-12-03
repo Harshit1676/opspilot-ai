@@ -33,6 +33,13 @@ Proposals for milestone review, 2026-12-02.
 - Keep one terminal row for each run and its sole observation. Separate IDs identify the attempt and evidence, while one insert makes their persistence atomic. Multiple observations per run would require a future migration.
 - On Docker Desktop the internal-only network did not publish a usable host port. Keep order-service on the internal network and attach only diagnostics to the port-publishing bridge. Local users with loopback access can invoke this synthetic read directly. This deployment grants no recovery capability.
 
+### M3 implementation choices
+
+- Keep the M2 endpoint for callers expecting a single observation. Use a separate investigations resource for the richer lifecycle and conclusions. This costs an additional response model but preserves historical reads.
+- Commit evidence at node boundaries. A restart closes abandoned runs as interrupted under the single-worker policy. Full checkpoint resume would require replay semantics for in-flight requests.
+- Use one deterministic decision adapter and a separate conclusion rule. A healthy probe can end an investigation cheaply. An unhealthy probe needs corroboration. Only the reviewed database signal plus recent unhealthy health can support the synthetic diagnosis; conflicting database signals require human review.
+- Use fixed event codes and stable per-fixture, per-minute IDs. Two runs may independently observe the same synthetic event, with separate invocation and evidence IDs for each read. The bounded sample represents a synthetic recent window rather than a historical log store.
+
 ## Assumptions and review questions
 
 - One student operates a loopback-only installation with synthetic data. Which symptom and fixture should anchor the public walkthrough? The proposed first case is a seeded unhealthy flag.

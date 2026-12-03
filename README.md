@@ -2,7 +2,7 @@
 
 OpsPilot AI is a planned college demo of a software incident investigation. A student reports a failing demo service, follows the investigator's evidence, and decides whether to authorize a specific repair. A fresh health check determines the outcome.
 
-**Milestone 2 adds a single read-only MCP observation for `order-service`.** A local operator can create an incident, explicitly request a health observation, and retrieve the saved result after a restart. [Incident API contract](docs/PRD.md#m1-incident-api-contract) · [Code walkthrough](docs/LEARNING_NOTES.md#m2-code-walkthrough)
+**Milestone 3 investigates a reported incident using health and recent synthetic events.** The local operator starts each run explicitly. A supported diagnosis cites its observations and event IDs. Insufficient evidence produces an unresolved result for operator review. [Investigation walkthrough](docs/LEARNING_NOTES.md#m3-investigation-walkthrough)
 
 ## Run locally on Windows
 
@@ -45,6 +45,25 @@ Invoke-RestMethod "$runs/$($run.run_id)" -Headers $headers
 Set `$env:ORDER_FIXTURE='healthy'` and run `docker compose --project-name opspilot-m2-review up -d order-service` to replace the fixture. Submit a fresh POST once the service is ready. To reproduce the timeout, pause only this project's order-service, POST, then unpause it. To reproduce an unavailable MCP server, stop only this project's diagnostics service and POST again. Use `docker compose --project-name opspilot-m2-review down` for cleanup. Restore `ORDER_FIXTURE` to `unhealthy` for the seeded case.
 
 A 201 means a terminal run was saved. Read `outcome`, `validated` and `health_status` together. A valid unhealthy observation has `observed / true / unhealthy`; a failed connection has `mcp_unavailable / false / null`. A second concurrent POST receives 409 while the investigator is busy. Restarting the API with the same SQLite file preserves completed runs. [M2 walkthrough](docs/LEARNING_NOTES.md#m2-code-walkthrough)
+
+## M3 · Evidence-dependent investigation
+
+Start the API and Compose demo as above. With an existing incident and the same bearer headers, use the investigations endpoint. Each POST creates a fresh run.
+
+```powershell
+$path = "$base/api/v1/incidents/$($incident.incident_id)/investigations"
+foreach ($fixture in 'healthy','database-fault','ambiguous') {
+    $env:ORDER_FIXTURE = $fixture
+    docker compose --project-name opspilot-m2-review up -d order-service
+    # Wait for the recreated service to be ready before submitting.
+    $run = Invoke-RestMethod -Method Post $path -Headers $headers
+    $run | ConvertTo-Json -Depth 10
+}
+Invoke-RestMethod "$path/$($run.run_id)" -Headers $headers
+docker compose --project-name opspilot-m2-review down
+```
+
+Healthy stops after one GET. An unhealthy result requests up to four recent events. The database-fault fixture supplies an explicit database-unreachable signal; ambiguous supplies only a delayed request. Review the returned reason and evidence IDs before starting a new run. The original M2 `/runs` endpoint remains a single health read.
 
 ## Verification
 

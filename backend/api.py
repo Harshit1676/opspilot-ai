@@ -8,6 +8,7 @@ from .repository import IncidentRepository
 from .schemas import Incident, IncidentCreate
 from .service import create_incident
 from .observations import Observation
+from .runs import Run
 
 router = APIRouter()
 
@@ -58,3 +59,24 @@ def read_run(incident_id: str, run_id: UUID, repo: Repo) -> Observation:
     if observation is None:
         raise ApiError(404, "run_not_found", "Investigation run does not exist.")
     return observation
+
+
+@router.post("/api/v1/incidents/{incident_id}/investigations", status_code=201)
+async def start_investigation(incident_id: str, request: Request, repo: Repo) -> Run:
+    incident = retrieve(incident_id, repo)
+    return await request.app.state.investigator.investigate(incident.incident_id, incident.service_id, repo)
+
+
+@router.get("/api/v1/incidents/{incident_id}/investigations")
+def list_investigations(incident_id: str, repo: Repo) -> list[UUID]:
+    """Find recent run IDs even if the original POST connection was interrupted."""
+    return repo.recent_run_ids(retrieve(incident_id, repo).incident_id)
+
+
+@router.get("/api/v1/incidents/{incident_id}/investigations/{run_id}")
+def read_investigation(incident_id: str, run_id: UUID, repo: Repo) -> Run:
+    incident = retrieve(incident_id, repo)
+    run = repo.read_run(incident.incident_id, run_id)
+    if run is None:
+        raise ApiError(404, "run_not_found", "Investigation run does not exist.")
+    return run

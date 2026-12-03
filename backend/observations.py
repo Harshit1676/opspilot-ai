@@ -4,15 +4,16 @@ from uuid import UUID, uuid4
 
 from pydantic import BaseModel, Field
 
-from diagnostics.contracts import Health, TOOL
+from diagnostics.contracts import Health, RecentEvents, TOOL
 
 
-Outcome = Literal["observed", "mcp_unavailable", "tool_failure", "timeout", "invalid_response", "unknown_service"]
+Outcome = Literal["observed", "mcp_unavailable", "tool_failure", "timeout", "invalid_response", "unknown_service", "invalid_request", "unexpected_failure"]
 
 
 class ProbeResult(BaseModel):
     outcome: Outcome
     health: Health | None = None
+    events: RecentEvents | None = None
 
 
 class Observation(BaseModel):

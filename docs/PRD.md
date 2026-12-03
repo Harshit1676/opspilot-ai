@@ -85,6 +85,12 @@ Use the same JSON envelope for all contract errors, including FastAPI validation
 | Access policy | Exercise missing and incorrect bearer tokens on both incident endpoints (401), and an authenticated request with a disallowed Origin (403). Check the error envelope and absence of reflected secrets. |
 | Restart durability | Create through the API, close the application and its database connection, start a fresh application against the same database file, and retrieve the identical record using the configured token. |
 
+## M3 investigation API
+
+Under `/api/v1/incidents/{incident_id}/investigations`, POST waits for a new run and returns 201 with its status, ordered evidence and conclusion. GET on the collection returns the latest 20 run IDs in descending creation order; GET on `/{run_id}` returns that incident's run or 404. The M1 bearer and Origin rules apply. A second active POST receives 409. A running record has no conclusion yet.
+
+A terminal conclusion has outcome supported or unresolved, a reason, evidence IDs and any supporting event IDs. Operators can find an interrupted run from the collection after restart. A follow-up POST starts a new run. M1 incidents and the M2 observation-shaped responses on `/runs` retain their original contracts.
+
 ## Non-functional requirements
 
 - **Safety and privacy.** Test malformed input, instruction-like log lines and unknown targets. The policy boundary must reject unauthorized calls. Check that seeded credential markers never appear in stored evidence, prompts or browser events.

@@ -7,7 +7,7 @@ from mcp.shared.exceptions import McpError
 from mcp.types import TextContent, Tool
 from pydantic import ValidationError
 
-from diagnostics.contracts import Health, TOOL
+from diagnostics.contracts import EVENTS, Health, MAX_EVENTS, RecentEvents, TOOL
 from diagnostics.transport import InvalidResponse, LimitedTransport
 from .observations import ProbeResult
 
@@ -17,14 +17,26 @@ def matches_contract(tool: Tool) -> bool:
     schema = dict(tool.inputSchema)
     schema.pop("title", None)
     props = schema.pop("properties", {})
-    if not isinstance(props, dict) or set(props) != {"service_id"}:
+    expected = {"service_id": {"type": "string"}}
+    if tool.name == EVENTS:
+        expected["limit"] = {"type": "integer", "minimum": 1, "maximum": MAX_EVENTS}
+    if not isinstance(props, dict) or not all(isinstance(v, dict) for v in props.values()):
         return False
-    param = props["service_id"]
+    normalized = {name: {k: v for k, v in spec.items() if k != "title"} for name, spec in props.items()}
     return (
-        tool.name == TOOL and tool.outputSchema is None
-        and schema == {"type": "object", "required": ["service_id"]}
-        and isinstance(param, dict) and {k: v for k, v in param.items() if k != "title"} == {"type": "string"}
+        tool.name in (TOOL, EVENTS) and tool.outputSchema is None and normalized == expected
+        and schema == {"type": "object", "required": list(expected)}
     )
+
+
+def valid_arguments(name: str, arguments: dict, service_id: str) -> bool:
+    if arguments.get("service_id") != service_id or service_id != "order-service":
+        return False
+    if name == TOOL:
+        return set(arguments) == {"service_id"}
+    limit = arguments.get("limit")
+    return (name == EVENTS and set(arguments) == {"service_id", "limit"}
+            and type(limit) is int and 1 <= limit <= MAX_EVENTS)
 
 
 class DiagnosticClient:
@@ -37,6 +49,11 @@ class DiagnosticClient:
     async def observe(self, service_id: str) -> ProbeResult:
         if service_id != "order-service":
             return ProbeResult(outcome="unknown_service")
+        return await self.invoke(TOOL, {"service_id": service_id})
+
+    async def invoke(self, name: str, arguments: dict) -> ProbeResult:
+        if not valid_arguments(name, arguments, "order-service"):
+            return ProbeResult(outcome="invalid_request")
         transport = LimitedTransport(self.transport or httpx.AsyncHTTPTransport(), 16_384)
         # SDK task groups can wrap a transport exception during session teardown.
         try:
@@ -47,9 +64,11 @@ class DiagnosticClient:
                     async with ClientSession(rx, tx) as session:
                         await session.initialize()
                         catalog = await session.list_tools()
-                        if catalog.nextCursor or len(catalog.tools) != 1 or not matches_contract(catalog.tools[0]):
+                        if (catalog.nextCursor or len(catalog.tools) != 2
+                                or {t.name for t in catalog.tools} != {TOOL, EVENTS}
+                                or not all(matches_contract(t) for t in catalog.tools)):
                             return ProbeResult(outcome="invalid_response")
-                        result = await session.call_tool(TOOL, {"service_id": service_id})
+                        result = await session.call_tool(name, arguments)
                         if result.isError:
                             code = result.content[0].text if len(result.content) == 1 and isinstance(
                                 result.content[0], TextContent
@@ -57,6 +76,13 @@ class DiagnosticClient:
                             if code in ("timeout", "invalid_response", "unknown_service"):
                                 return ProbeResult(outcome=code)
                             return ProbeResult(outcome="tool_failure")
+                        if result.content:
+                            return ProbeResult(outcome="invalid_response")
+                        if name == EVENTS:
+                            batch = RecentEvents.model_validate(result.structuredContent)
+                            if len(batch.events) > arguments["limit"]:
+                                return ProbeResult(outcome="invalid_response")
+                            return ProbeResult(outcome="observed", events=batch)
                         return ProbeResult(outcome="observed", health=Health.model_validate(result.structuredContent))
         except* (TimeoutError, httpx.TimeoutException):
             outcome = "timeout"
