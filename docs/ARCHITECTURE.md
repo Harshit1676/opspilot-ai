@@ -22,6 +22,30 @@ Uvicorn loads the `backend.main:create_app` factory. The lifespan hook initializ
 
 The API accepts canonical hyphenated UUID paths, including uppercase hexadecimal digits. Authenticated lookups distinguish an invalid spelling (422) from an absent record (404). Every contract error uses a stable code, safe message and field-name list. Unknown input keys and submitted values are omitted from error messages. The single-operator deployment has one configured origin and one operator credential. Schema migration, concurrent multi-worker operation and browser sessions remain future design work.
 
+## Implemented M2 observation path
+
+```mermaid
+flowchart LR
+    O[Authenticated operator] -->|POST incident runs| API[FastAPI]
+    API -->|load incident| DB[(SQLite)]
+    API --> G[LangGraph observe node]
+    G -->|initialize / list / call| M[Loopback MCP gateway]
+    M -->|GET fixed internal health endpoint| S[Synthetic order-service]
+    S -->|timestamped health| M
+    M -->|structured result| G
+    G -->|save terminal observation| DB
+```
+
+One operator starts one read. The graph runs in the API process; a per-investigator lock rejects overlapping runs. Both run routes inherit the bearer and Origin checks for incident paths. The MCP port trusts loopback clients on the operator host. The order service has only an internal network and exposes a single GET. Neither container has a host mount, Docker socket, Linux capabilities or a writable root filesystem. The gateway shares the internal network and also joins a bridge for loopback port publication.
+
+The MCP client has a five-second exchange budget and a 16 KiB cap per HTTP reply. The server has two seconds and 1 KiB for its GET. Both reject compressed responses. Only validated health fields or a fixed failure outcome reach SQLite. Success timestamps come from the service. Failures record the local UTC attempt time. An unexpected schema or result produces invalid_response; an interrupted connection, tool failure or timeout cannot establish service health.
+
+### Schema migration and retrieval
+
+[IncidentRepository.initialize](../backend/repository.py) acquires a write lock using BEGIN IMMEDIATE. Version 0 covers fresh files and the original M1 schema. In one transaction it ensures the incidents table exists, adds observations and sets SQLite user_version to 1. Existing rows stay in place. Version 1 reopens directly and unknown versions fail before DDL. Observation insertion enables foreign keys and commits one terminal row containing the incident ID, unique run and observation IDs, tool, timestamp, outcome, validation flag and optional health. GET scopes a run lookup to its incident.
+
+A crash before the terminal insert can leave the attempt unrecorded. A repeated POST creates a new run. This single-process model does not resume interrupted executions or coordinate multiple workers.
+
 ## Investigation and dashboard milestones
 
 ```mermaid

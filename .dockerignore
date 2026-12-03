@@ -1,0 +1,6 @@
+**
+!Dockerfile
+!requirements.txt
+!diagnostics/
+!diagnostics/*.py
+diagnostics/__pycache__/

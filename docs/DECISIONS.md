@@ -26,6 +26,13 @@ Proposals for milestone review, 2026-12-02.
 - Authenticate in middleware so a malformed body or path cannot bypass credential checks. Check Origin only when supplied, using an exact match against operator configuration. A bearer credential suffices for this loopback client. Cookie sessions and CSRF require a separate dashboard review.
 - Use a factory with injectable settings so every test can use its own token and file. Two factory instances can share a path deliberately for the restart test.
 
+### M2 implementation choices
+
+- Use a deterministic LangChain runnable inside a single LangGraph node. The fixed sequence makes discovery, validation and bounded execution observable without inference cost or credentials. Evidence-dependent choices belong to M3.
+- Use the official MCP Python SDK's stateless Streamable HTTP transport with JSON replies. A real ClientSession exercises the same protocol in process for tests and over loopback for Compose. The client accepts the reviewed single-tool catalog; an SDK schema change requires review.
+- Keep one terminal row for each run and its sole observation. Separate IDs identify the attempt and evidence, while one insert makes their persistence atomic. Multiple observations per run would require a future migration.
+- On Docker Desktop the internal-only network did not publish a usable host port. Keep order-service on the internal network and attach only diagnostics to the port-publishing bridge. Local users with loopback access can invoke this synthetic read directly. This deployment grants no recovery capability.
+
 ## Assumptions and review questions
 
 - One student operates a loopback-only installation with synthetic data. Which symptom and fixture should anchor the public walkthrough? The proposed first case is a seeded unhealthy flag.
