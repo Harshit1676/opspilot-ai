@@ -6,6 +6,8 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validato
 TOOL = "get_service_health"
 EVENTS = "get_recent_events"
 MAX_EVENTS = 4
+CHALLENGE_META = "opspilot/verification-challenge"
+UUID4_PATTERN = r"^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
 
 
 class Timestamped(BaseModel):
@@ -28,6 +30,10 @@ class Timestamped(BaseModel):
 
 class Health(Timestamped):
     status: Literal["healthy", "unhealthy"]
+
+
+class VerificationHealth(Health):
+    challenge: str = Field(pattern=UUID4_PATTERN)
 
 
 class Event(Timestamped):

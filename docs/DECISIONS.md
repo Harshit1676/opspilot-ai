@@ -40,6 +40,21 @@ Proposals for milestone review, 2026-12-02.
 - Use one deterministic decision adapter and a separate conclusion rule. A healthy probe can end an investigation cheaply. An unhealthy probe needs corroboration. Only the reviewed database signal plus recent unhealthy health can support the synthetic diagnosis; conflicting database signals require human review.
 - Use fixed event codes and stable per-fixture, per-minute IDs. Two runs may independently observe the same synthetic event, with separate invocation and evidence IDs for each read. The bounded sample represents a synthetic recent window rather than a historical log store.
 
+## M4 implementation choices
+
+- Keep a recovery resource alongside the completed investigation. Its immutable revision binds the fault instance and both observations. This preserves M1's open incident status, M2 retrieval and M3 evidence while making recovery outcomes explicit.
+- Commit the operator decision and execution intent together. A uniqueness constraint serializes active recovery of the demo target. This costs concurrent throughput and prevents replacement approval while the original effect is uncertain.
+- Use one host approval authority and pinned Ed25519 verification at both service boundaries. The signed grant can cross the executor and gateway without giving either container signing authority. Separate hop credentials restrict both mutation and receipt reads. A shared bearer alone would let its holder invent approvals. Trust the single operator's host and protect its runtime configuration. An operator ID identifies a configured bearer holder.
+- Give the persistent target its own transactional SQLite file. The target can prove whether its conditional update committed even when the executor lost its reply. Recreating a volume loses that authority. For safety, the executor issues one mutation and permits only receipt reads after a possible dispatch.
+- Reserve attempts before I/O and consume them across restart. A crash between reservation and send can leave an uncertain result with zero actual effects. Automating a second send would complicate this single-worker teaching example.
+- Use the existing read-only health tool for verification. A validated applied receipt and a later healthy observation answer different questions. Unavailable diagnostics preserve the applied receipt and leave recovery unresolved.
+
+### M4 independent review corrections
+
+- Reuse the reserved probe UUID as a single-use challenge. MCP metadata carries the target echo while preserving the public health schema and the two-tool diagnostic catalog. This adds a correlation check without a new database column. Authenticity still depends on the trusted target and gateway.
+- Enable SQLite foreign keys at the control-plane connection boundary. SQLite enforces them per connection, so a migration or one write handler cannot enable them for later operations. Transaction ownership remains with each caller.
+- Use one argument-schema comparator for diagnostics and recovery. Additional constraints, fields, output schemas or pages can change what a signed call means. Rejecting drift requires deliberate review when a tool contract changes.
+
 ## Assumptions and review questions
 
 - One student operates a loopback-only installation with synthetic data. Which symptom and fixture should anchor the public walkthrough? The proposed first case is a seeded unhealthy flag.

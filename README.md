@@ -4,6 +4,8 @@ OpsPilot AI is a planned college demo of a software incident investigation. A st
 
 **Milestone 3 investigates a reported incident using health and recent synthetic events.** The local operator starts each run explicitly. A supported diagnosis cites its observations and event IDs. Insufficient evidence produces an unresolved result for operator review. [Investigation walkthrough](docs/LEARNING_NOTES.md#m3-investigation-walkthrough)
 
+**Milestone 4 adds operator-approved recovery for one persistent synthetic database fault.** A proposal cites a completed investigation. Approval creates one execution ID. The target commits its receipt together with the repair, and the operator can inspect a fresh verification result. [Recovery contract](docs/PRD.md#controlled-recovery-api)
+
 ## Run locally on Windows
 
 From the repository root with Python 3.11.9, run these PowerShell commands. Dependency installation needs the package index or a populated local cache. The test suite runs offline.
@@ -64,6 +66,26 @@ docker compose --project-name opspilot-m2-review down
 ```
 
 Healthy stops after one GET. An unhealthy result requests up to four recent events. The database-fault fixture supplies an explicit database-unreachable signal; ambiguous supplies only a delayed request. Review the returned reason and evidence IDs before starting a new run. The original M2 `/runs` endpoint remains a single health read.
+
+## Controlled recovery demo
+
+With Docker Engine running, make ports 8001 and 8002 available. From the repository root run:
+
+```powershell
+.\.venv\Scripts\python.exe -m tests.live_recovery_demo
+```
+
+The operator-side walkthrough generates temporary credentials and a signing key in memory, starts a uniquely named Compose project, creates a real M3 investigation for each case, and submits the specified decision through FastAPI's test client. Both MCP exchanges use real container networking. It prints the target database's effect and receipt counts for success, denial, a dropped response and unavailable verification. Each case owns a disposable target volume that the harness removes. Ordinary Pytest runs use temporary databases and in-process transports.
+
+For an interactive deployment use `compose.yaml` plus `compose.recovery.yaml`. Keep the existing operator bearer, Origin and control database configuration. Provision three distinct random bearer credentials for the operator, executor and target, and an Ed25519 keypair. Encode each raw 32-byte key in standard base64. Preserve this private configuration across restarts. Supply values from your local secret store to the processes below.
+
+| Process | Private runtime configuration |
+| --- | --- |
+| Local FastAPI | `OPSPILOT_OPERATOR_TOKEN`, `OPSPILOT_OPERATOR_ID`, `OPSPILOT_APPROVAL_PRIVATE_KEY`, `OPSPILOT_EXECUTOR_TOKEN` |
+| Recovery MCP | `OPSPILOT_EXECUTOR_TOKEN`, `OPSPILOT_TARGET_TOKEN`, `OPSPILOT_APPROVAL_PUBLIC_KEY` |
+| Persistent order service | `OPSPILOT_TARGET_TOKEN`, `OPSPILOT_APPROVAL_PUBLIC_KEY` |
+
+Run `docker compose -p opspilot-recovery -f compose.yaml -f compose.recovery.yaml up --build -d`, then start the API as above with one worker. Use the incident's `/investigations` route followed by the recovery endpoints. On shutdown, use the same Compose arguments with `down` to retain the manual demo's named volume and receipts. A missing private signing key leaves recovery disabled. Base Compose alone retains the stateless M2/M3 fixtures.
 
 ## Verification
 

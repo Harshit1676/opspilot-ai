@@ -41,6 +41,20 @@ Use each exercise to prepare a short explanation or sketch during its milestone.
 4. In the live healthy run `e85c0f33`, health was normal at probe time; the operator received healthy_at_probe and one citation. Database-fault run `12093758` cited health `5c587b14`, event batch `1cad7f3c` and event `database-fault-1796287020-0`. Ambiguous run `bf19ecc1` also fetched events, but request_delayed explains no cause. Its unresolved conclusion cited both observations for operator review.
 5. `conclude` checks freshness (120 seconds), the unhealthy health reading and the event codes. Missing, stale or contradictory evidence cannot support the diagnosis. Tool and policy failures stop the graph, even when earlier reads succeeded. [Tests](../tests/test_investigations.py)
 
+## M4 controlled recovery walkthrough
+
+1. Start with the completed M3 run. Find the cited unhealthy reading and the event carrying the persistent fault UUID. Trace how the proposal's digest changes when any bound field changes. [Revision model](../diagnostics/recovery_contract.py)
+2. Follow a decision into the SQLite transaction. Explain how an identical retry finds the same execution ID, and why a crashed approval request cannot leave half an approval. [Control store](../backend/recovery_store.py)
+3. Trace the signed grant from the reserved mutation to both verifiers. The public key checks the approval authority's signature. The per-hop credentials authenticate callers. None of those credentials belongs in an observation. [Executor](../backend/recovery_executor.py) · [Recovery gateway](../diagnostics/recovery_server.py)
+4. In the live lost-response case the target had one effect and one receipt. The control timeline showed dispatch, receipt lookup, verification reservation, healthy evidence, then resolved. Locate the transaction that guarantees a duplicate delivery returns the existing receipt. [Target](../diagnostics/recovery_target.py)
+5. In the failed-verification case diagnostics stopped after the applied receipt. Two independent probe attempts were unavailable. Explain why the recorded result is unresolved and where the evidence for the successful mutation remains. [Live operator walkthrough](../tests/live_recovery_demo.py)
+
+### Review exercises for controlled recovery
+
+1. Follow a probe invocation UUID from its committed reservation through MCP metadata to the target and back. Predict what happens when an earlier response supplies fresh-looking health with the previous challenge. The applied receipt remains available for inspection. [Verification tests](../tests/test_recovery.py)
+2. Trace the legacy observation insert in `finish_run`. An orphan observation now fails its foreign key check even on a newly opened connection. The surrounding transaction rolls the attempted terminal state change back too. [Repository](../backend/repository.py)
+3. Add an unexpected constraint to the advertised receipt lookup schema in the catalog test. The executor checks the whole catalog before mutation. The test inspects the JSON-RPC methods, grant-bearing requests and target database counts. [Recovery client](../backend/recovery_client.py)
+
 ## Reflection after each milestone
 
 Record the scenario, the design choice you can now explain, one unexpected observation, the check that supports it and one remaining question. Distinguish measured results from proposed targets.

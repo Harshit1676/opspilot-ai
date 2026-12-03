@@ -1,11 +1,20 @@
 import sqlite3
-from contextlib import closing
+from collections.abc import Iterator
+from contextlib import closing, contextmanager
 from pathlib import Path
 from uuid import UUID, uuid4
 
+from .observations import Observation
 from .runs import Conclusion, Evidence, Run
 from .schemas import Incident
-from .observations import Observation
+
+
+@contextmanager
+def connection(path: Path) -> Iterator[sqlite3.Connection]:
+    """Open one FK-enforcing control connection; the caller owns the transaction."""
+    with closing(sqlite3.connect(path)) as db:
+        db.execute("PRAGMA foreign_keys = ON")
+        yield db
 
 
 class IncidentRepository:
@@ -15,10 +24,10 @@ class IncidentRepository:
         self.path = path
 
     def initialize(self) -> None:
-        with closing(sqlite3.connect(self.path)) as db, db:
+        with connection(self.path) as db, db:
             db.execute("BEGIN IMMEDIATE")
             version = db.execute("PRAGMA user_version").fetchone()[0]
-            if version not in (0, 1, 2):
+            if version not in (0, 1, 2, 3):
                 raise RuntimeError("Unsupported incident database schema version")
             if version == 0:
                 db.execute("""
@@ -62,6 +71,10 @@ class IncidentRepository:
                     db.execute(f"""CREATE TRIGGER evidence_no_{operation} BEFORE {operation} ON evidence
                                    BEGIN SELECT RAISE(ABORT, 'immutable investigation evidence'); END""")
                 db.execute("PRAGMA user_version = 2")
+            if version < 3:
+                from .recovery_store import migrate
+                migrate(db)
+                db.execute("PRAGMA user_version = 3")
             # Startup owns the database exclusively under the single-worker policy.
             for (run_id,) in db.execute("SELECT run_id FROM runs WHERE status='running'").fetchall():
                 ids = [r[0] for r in db.execute("SELECT evidence_id FROM evidence WHERE run_id=? ORDER BY rowid", (run_id,))]
@@ -71,13 +84,12 @@ class IncidentRepository:
 
     def start_run(self, incident_id: UUID, service_id: str) -> UUID:
         run_id = uuid4()
-        with closing(sqlite3.connect(self.path)) as db, db:
-            db.execute("PRAGMA foreign_keys = ON")
+        with connection(self.path) as db, db:
             db.execute("INSERT INTO runs VALUES (?,?,?,'running',NULL)", (str(run_id), str(incident_id), service_id))
         return run_id
 
     def append_evidence(self, run_id: UUID, item: Evidence) -> None:
-        with closing(sqlite3.connect(self.path)) as db, db:
+        with connection(self.path) as db, db:
             inserted = db.execute("""INSERT INTO evidence SELECT ?,?,run_id,? FROM runs
                                      WHERE run_id=? AND status='running'""",
                                   (str(item.evidence_id), str(item.invocation_id), item.model_dump_json(), str(run_id)))
@@ -85,7 +97,7 @@ class IncidentRepository:
                 raise RuntimeError("Run is no longer active")
 
     def finish_run(self, run_id: UUID, status: str, conclusion: Conclusion, legacy: Observation | None) -> None:
-        with closing(sqlite3.connect(self.path)) as db, db:
+        with connection(self.path) as db, db:
             updated = db.execute("UPDATE runs SET status=?, conclusion=? WHERE run_id=? AND status='running'",
                                  (status, conclusion.model_dump_json(), str(run_id)))
             if updated.rowcount != 1:
@@ -94,13 +106,13 @@ class IncidentRepository:
                 self._insert_observation(db, legacy)
 
     def recent_run_ids(self, incident_id: UUID) -> list[UUID]:
-        with closing(sqlite3.connect(self.path)) as db:
+        with connection(self.path) as db:
             rows = db.execute("SELECT run_id FROM runs WHERE incident_id=? ORDER BY rowid DESC LIMIT 20",
                               (str(incident_id),))
             return [UUID(row[0]) for row in rows]
 
     def read_run(self, incident_id: UUID, run_id: UUID) -> Run | None:
-        with closing(sqlite3.connect(self.path)) as db:
+        with connection(self.path) as db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN")
             row = db.execute("SELECT * FROM runs WHERE run_id=? AND incident_id=?",
@@ -123,21 +135,21 @@ class IncidentRepository:
         """, observation.model_dump(mode="json"))
 
     def get_observation(self, incident_id: UUID, run_id: UUID) -> Observation | None:
-        with closing(sqlite3.connect(self.path)) as db:
+        with connection(self.path) as db:
             db.row_factory = sqlite3.Row
             row = db.execute("SELECT * FROM observations WHERE incident_id = ? AND run_id = ?",
                              (str(incident_id), str(run_id))).fetchone()
         return Observation.model_validate(dict(row)) if row is not None else None
 
     def insert(self, incident: Incident) -> None:
-        with closing(sqlite3.connect(self.path)) as db, db:
+        with connection(self.path) as db, db:
             db.execute("""
                 INSERT INTO incidents (incident_id, title, symptom, service_id, status, created_at, updated_at)
                 VALUES (:incident_id, :title, :symptom, :service_id, :status, :created_at, :updated_at)
             """, incident.model_dump(mode="json"))
 
     def get(self, incident_id: UUID) -> Incident | None:
-        with closing(sqlite3.connect(self.path)) as db:
+        with connection(self.path) as db:
             db.row_factory = sqlite3.Row
             row = db.execute("SELECT * FROM incidents WHERE incident_id = ?", (str(incident_id),)).fetchone()
         return Incident.model_validate(dict(row)) if row is not None else None
