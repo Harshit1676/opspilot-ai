@@ -10,6 +10,8 @@ from .auth import protect_incidents
 from .config import Settings
 from .errors import handle_api_error, handle_http, handle_internal, handle_validation, ApiError
 from .repository import IncidentRepository
+from .investigator import Investigator
+from .mcp_client import DiagnosticClient
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -25,6 +27,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(title="OpsPilot AI", lifespan=lifespan)
     app.state.settings = settings
     app.state.repository = repo
+    app.state.investigator = Investigator(DiagnosticClient())
     app.middleware("http")(protect_incidents)
     app.add_exception_handler(ApiError, handle_api_error)
     app.add_exception_handler(RequestValidationError, handle_validation)

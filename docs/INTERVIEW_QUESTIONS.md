@@ -14,6 +14,13 @@ Use a concrete incident from the demo when answering. Each advanced question ask
 | Testing | Why use a scripted model? | Which test demonstrates that denial prevents execution? | How would you assess live diagnosis quality without rewarding guesses? |
 | System design | Why start with SQLite? | Why use SSE for progress? | Which assumptions change first when two operators investigate the same service? |
 
+## M2 review prompts
+
+- **Foundational:** Which component owns the service URL, and what does the investigator learn during discovery?
+- **Applied:** If the service exceeds the two-second deadline, what gets persisted, which timestamp is used, and what conclusion can the operator draw?
+- **Applied:** Trace a wrong argument schema from tools/list to the saved outcome. How many service GETs should appear?
+- **Advanced:** Explain why reopening version 1 is safe, and what a crash between the diagnostic GET and SQLite commit would leave behind.
+
 ## M1 review prompts
 
 - Why must an over-limit title fail even if trimming would make it fit? Trace the order of field checks in IncidentCreate.

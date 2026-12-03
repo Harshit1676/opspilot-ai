@@ -24,6 +24,15 @@ Use each exercise to prepare a short explanation or sketch during its milestone.
 6. **Return the outcome.** The create route returns 201. The retrieve route validates UUID spelling before looking up a record. `error_response` shapes policy and validation failures. `handle_internal` returns a generic 500 if an unexpected exception reaches the API boundary. [backend/errors.py](../backend/errors.py)
 7. **Test the boundary.** Pytest supplies a temporary file and random credential. `test_persistence_and_isolation` closes one app, reopens the database in a second, and checks that a separate file cannot retrieve that incident. The live HTTP demonstration additionally exercised two operating-system processes. [tests/test_incidents.py](../tests/test_incidents.py)
 
+## M2 code walkthrough
+
+1. In [backend/api.py](../backend/api.py), `investigate` retrieves the existing incident. Its stored service ID is the only diagnostic input. Creating an incident does not invoke this route.
+2. [Investigator.run](../backend/investigator.py) starts with a service ID in graph state. START leads to the observe node; its result updates the state, then END terminates execution. The scripted LangChain adapter forwards that ID. It neither selects a cause nor decides to repair anything.
+3. [DiagnosticClient.observe](../backend/mcp_client.py) initializes a real MCP session. Discovery lists the available tools. `matches_contract` checks the exact catalog entry and input shape before invocation sends the fixed tool name and argument. A missing or different tool prevents the read.
+4. [create_server](../diagnostics/server.py) owns the allowlist and the fixed GET endpoint. [LimitedTransport](../diagnostics/transport.py) caps the response before parsing. [Health](../diagnostics/contracts.py) checks the service identifier, status and timezone-aware timestamp. The caller validates the returned structured content independently.
+5. [Observation.from_result](../backend/observations.py) separates observed health from inability to observe. `save_observation` commits the record and `read_run` retrieves it by incident and run ID. The operator token stays at the API. The diagnostic interface contains one read and has no repair endpoint or recovery credential.
+6. [M2 tests](../tests/test_observations.py) use ASGI transports between real SDK components. They inspect wire methods and the service GET, alter selected replies to test rejection, and reopen a migrated M1 database. The separate Compose demo exercises the actual network boundaries.
+
 ## Reflection after each milestone
 
 Record the scenario, the design choice you can now explain, one unexpected observation, the check that supports it and one remaining question. Distinguish measured results from proposed targets.

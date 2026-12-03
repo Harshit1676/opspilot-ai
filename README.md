@@ -2,7 +2,7 @@
 
 OpsPilot AI is a planned college demo of a software incident investigation. A student reports a failing demo service, follows the investigator's evidence, and decides whether to authorize a specific repair. A fresh health check determines the outcome.
 
-**Milestone 1 implements incident tracking for `order-service`.** A local operator can create an incident, restart the server, and retrieve the same record. See the [API contract](docs/PRD.md#m1-incident-api-contract) and [code walkthrough](docs/LEARNING_NOTES.md#m1-code-walkthrough).
+**Milestone 2 adds a single read-only MCP observation for `order-service`.** A local operator can create an incident, explicitly request a health observation, and retrieve the saved result after a restart. [Incident API contract](docs/PRD.md#m1-incident-api-contract) · [Code walkthrough](docs/LEARNING_NOTES.md#m2-code-walkthrough)
 
 ## Run locally on Windows
 
@@ -29,6 +29,22 @@ Invoke-RestMethod "$base/api/v1/incidents/$($incident.incident_id)" -Headers $he
 ```
 
 Python's built-in SQLite driver handles persistence. The tested direct package versions are FastAPI 0.136.1, Pydantic 2.13.4, Uvicorn 0.47.0, Pytest 8.4.2 and HTTPX 0.28.1. [Full dependency pins](requirements.txt)
+
+## M2 · First MCP observation
+
+With the API running and the incident, base URL and authorization header from the example above, start the isolated demo. The default fixture is unhealthy. Only the diagnostic gateway publishes a port, on loopback. The operator explicitly creates a run and can retrieve it later using both IDs.
+
+```powershell
+docker compose --project-name opspilot-m2-review config --services
+docker compose --project-name opspilot-m2-review up --build -d
+$runs = "$base/api/v1/incidents/$($incident.incident_id)/runs"
+$run = Invoke-RestMethod $runs -Method Post -Headers $headers
+Invoke-RestMethod "$runs/$($run.run_id)" -Headers $headers
+```
+
+Set `$env:ORDER_FIXTURE='healthy'` and run `docker compose --project-name opspilot-m2-review up -d order-service` to replace the fixture. Submit a fresh POST once the service is ready. To reproduce the timeout, pause only this project's order-service, POST, then unpause it. To reproduce an unavailable MCP server, stop only this project's diagnostics service and POST again. Use `docker compose --project-name opspilot-m2-review down` for cleanup. Restore `ORDER_FIXTURE` to `unhealthy` for the seeded case.
+
+A 201 means a terminal run was saved. Read `outcome`, `validated` and `health_status` together. A valid unhealthy observation has `observed / true / unhealthy`; a failed connection has `mcp_unavailable / false / null`. A second concurrent POST receives 409 while the investigator is busy. Restarting the API with the same SQLite file preserves completed runs. [M2 walkthrough](docs/LEARNING_NOTES.md#m2-code-walkthrough)
 
 ## Verification
 
