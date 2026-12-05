@@ -86,3 +86,27 @@ The full offline suite passed 138 tests in 30.97 seconds, including the original
 | Diagnostics stopped after target commit | execution `d9c99b55-10d2-45b4-898c-9683f286f2ea` | Two unavailable probes, applied receipt retained, unresolved | 1 / 1 |
 
 Project-label checks for `opspilot-m4-e751c7cc35c6` returned zero containers, networks, volumes and image tags after cleanup.
+
+## M5 operator dashboard
+
+M4 passed independent correction review and PR #5 merged at `f57133092058c8af4dab81d6fe29a624e385b344`. GitHub reports a successful push run on that exact SHA. [M4 main CI](https://github.com/Harshit1676/opspilot-ai/actions/runs/47187136815)
+
+On December 5, 2026 the local M5 review build passed 164 backend tests (138 prior cases plus 26 dashboard cases), 14 Vitest/component tests and two deterministic Chromium tests. The v3 migration fixture contained investigation, evidence, proposal and denial records. Two initializations preserved every original row, yielded version 4 with valid foreign keys, and created zero historical events. The existing migration expectations now point to v4; the v2 fixture imports only its historical evidence triggers.
+
+Windows verification used Python 3.11.9, SQLite 3.45.1, Node 24.23.0, npm 11.21.3, Playwright 1.58.2, Docker Engine 29.10.1 and Compose 5.8.1. The Node ZIP digest matched the official release list. The portable runtime used a process-local PATH. The locked install, TypeScript check, production build, pip check and Ruff checks on the new modules passed. A Vite proxy smoke test returned 200 for login, 201 for incident creation and delivered the first SSE event. The npm advisory check found zero vulnerabilities after updating the lock. Vite reported two third-party optimization-comment warnings and emitted the production bundle and license notices.
+
+Browser tests exercised a real cross-origin form submission (403), in-flight evidence, replay and logout (subsequent access 401). The decision tests interleaved expiry, logout and operator remapping after request admission. In each rejection case, decision, intent and target effect counts remained zero. Approval committed first survived subsequent logout. A live test exposed an unnecessary confirmation reset on receipt of an already-displayed revision. The corrected UI temporarily disables confirmation while reloading and preserves it only while the reviewed revision and digest match.
+
+### Live Compose evidence
+
+Each row used a fresh isolated target. Chromium paired, created an incident and saved version 1 before investigating. The harness paced the second diagnostic read by two seconds to make the intermediate evidence observable. The first evidence event arrived while the POST was pending, the harness interrupted the SSE reader, and Chromium resumed from sequence 3. Each scenario saved version 2 after the decision, restarted FastAPI on the same control database and reopened both versions. Version 1 still contained zero investigations and recoveries. All incident records retained status `open`.
+
+| Scenario | Incident | Final timeline sequence | Recovery result | Target effects / receipts |
+| --- | --- | ---: | --- | ---: |
+| Explicit approval | `4f45337e-785f-4992-97eb-f3ec877887de` | 15 | Applied, independently verified healthy, resolved | 1 / 1 |
+| Explicit denial | `f4fedcd6-e33c-4c5e-88df-e6b199f6d688` | 8 | Unresolved, denied, no receipt | 0 / 0 |
+| Diagnostics stopped after application | `9438f296-5413-40f1-bc13-ca3a36947a06` | 17 | Applied receipt, two `mcp_unavailable` probes, unresolved | 1 / 1 |
+
+The six live Chromium scenario steps passed. Project-scoped checks returned zero remaining containers, networks, volumes or image tags for the three final projects and the earlier interrupted confirmation run. [Real overview](dashboard/overview.png) · [Real approval screen](dashboard/approval.png)
+
+The single-worker deployment supports one active operator and up to 16 incident streams. Reports are bounded to one MiB. Historical records retain known timestamps and leave unavailable times absent. Hosted M5 CI awaits publication approval.

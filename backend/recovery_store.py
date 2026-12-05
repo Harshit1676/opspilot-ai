@@ -2,7 +2,7 @@
 
 import re
 import sqlite3
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 from uuid import UUID, uuid4
@@ -207,10 +207,13 @@ class RecoveryStore:
             return pid
 
     def decide(
-        self, incident: UUID, pid: str, number: int, digest: str, decision: str, operator: str
+        self, incident: UUID, pid: str, number: int, digest: str, decision: str, operator: str,
+        session_guard: Callable[[sqlite3.Connection, str], str] | None = None,
     ) -> None:
         self.expire()
         with self.transaction() as db:
+            if session_guard is not None:
+                session_guard(db, operator)
             rev = self.revision(db, pid)
             if rev.incident_id != incident or number != rev.revision or digest != rev.digest():
                 raise conflict()
@@ -249,36 +252,41 @@ class RecoveryStore:
     def snapshot(self, incident: UUID, pid: str) -> dict:
         self.expire()
         with self.transaction() as db:
-            rev = self.revision(db, pid)
-            if rev.incident_id != incident:
-                raise ApiError(404, "recovery_not_found", "Recovery does not exist.")
-            state = db.execute("SELECT state,reason FROM recoveries WHERE id=?", (pid,)).fetchone()
-            decision = db.execute(
-                "SELECT decision,operator_id,decided FROM recovery_decisions WHERE id=?", (pid,)
-            ).fetchone()
-            execution = db.execute("SELECT execution FROM recovery_intents WHERE id=?", (pid,)).fetchone()
-            eid = execution[0] if execution else None
-            receipt = db.execute("SELECT payload FROM recovery_receipts WHERE execution=?", (eid,)).fetchone()
-            probes = db.execute(
-                """SELECT invocation,at,observed,outcome FROM recovery_verifications
-                                   WHERE execution=? ORDER BY rowid""",
-                (eid,),
-            )
-            return {
-                **rev.model_dump(mode="json"),
-                "digest": rev.digest(),
-                **dict(state),
-                "decision": dict(decision) if decision else None,
-                "execution_id": eid,
-                "receipt": Receipt.model_validate_json(receipt[0]).model_dump(mode="json")
-                if receipt
-                else None,
-                "verification": [dict(row) for row in probes],
-                "events": [
-                    dict(r)
-                    for r in db.execute(
-                        "SELECT seq,revision,kind,at,invocation FROM recovery_events WHERE id=? ORDER BY seq",
-                        (pid,),
-                    )
-                ],
-            }
+            return self.read_snapshot(db, incident, pid)
+
+    @staticmethod
+    def read_snapshot(db: sqlite3.Connection, incident: UUID, pid: str) -> dict:
+        """Pure snapshot for histories and reports; caller owns the read transaction."""
+        rev = RecoveryStore.revision(db, pid)
+        if rev.incident_id != incident:
+            raise ApiError(404, "recovery_not_found", "Recovery does not exist.")
+        state = db.execute("SELECT state,reason FROM recoveries WHERE id=?", (pid,)).fetchone()
+        decision = db.execute(
+            "SELECT decision,operator_id,decided FROM recovery_decisions WHERE id=?", (pid,)
+        ).fetchone()
+        execution = db.execute("SELECT execution FROM recovery_intents WHERE id=?", (pid,)).fetchone()
+        eid = execution[0] if execution else None
+        receipt = db.execute("SELECT payload FROM recovery_receipts WHERE execution=?", (eid,)).fetchone()
+        probes = db.execute(
+            """SELECT invocation,at,observed,outcome FROM recovery_verifications
+                               WHERE execution=? ORDER BY rowid""",
+            (eid,),
+        )
+        return {
+            **rev.model_dump(mode="json"),
+            "digest": rev.digest(),
+            **dict(state),
+            "decision": dict(decision) if decision else None,
+            "execution_id": eid,
+            "receipt": Receipt.model_validate_json(receipt[0]).model_dump(mode="json")
+            if receipt
+            else None,
+            "verification": [dict(row) for row in probes],
+            "events": [
+                dict(r)
+                for r in db.execute(
+                    "SELECT seq,revision,kind,at,invocation FROM recovery_events WHERE id=? ORDER BY seq",
+                    (pid,),
+                )
+            ],
+        }

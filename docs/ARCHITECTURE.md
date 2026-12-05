@@ -20,7 +20,7 @@ Uvicorn loads the `backend.main:create_app` factory. The lifespan hook initializ
 | status | Required TEXT constrained to open |
 | created_at, updated_at | Required TEXT, generated from one UTC instant and serialized with a trailing Z |
 
-The API accepts canonical hyphenated UUID paths, including uppercase hexadecimal digits. Authenticated lookups distinguish an invalid spelling (422) from an absent record (404). Every contract error uses a stable code, safe message and field-name list. Unknown input keys and submitted values are omitted from error messages. The single-operator deployment has one configured origin and one operator credential. Schema migration, concurrent multi-worker operation and browser sessions remain future design work.
+The M1 API accepts canonical hyphenated UUID paths, including uppercase hexadecimal digits. Authenticated lookups distinguish an invalid spelling (422) from an absent record (404). Every contract error uses a stable code, safe message and field-name list. Unknown input keys and submitted values are omitted from error messages. Later milestones add schema migration and browser sessions. Deployment continues to use one worker.
 
 ## Implemented M2 observation path
 
@@ -177,3 +177,29 @@ sequenceDiagram
 - Use Pytest for policy, transition, MCP contract and restart tests. Add a Compose integration scenario before the repair demo. Proposed GitHub Actions checks run offline fixtures on authorized repository events once external GitHub work is approved.
 
 The interrupt mechanism supports persisted pauses. Keep side effects in a separate execution node because a resumed node may run again. [LangGraph interrupts](https://docs.langchain.com/oss/python/langgraph/interrupts) · [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk)
+
+## M5 browser, timeline and snapshot path
+
+```mermaid
+flowchart LR
+    Terminal[Local pairing command] -->|digest| DB[(Control SQLite v4)]
+    Browser[React operator dashboard] -->|same-origin JSON and SSE| API[FastAPI]
+    API -->|session and CSRF checks| DB
+    API -->|decision transaction| M4[M4 recovery executor]
+    M4 -->|signed dispatch| Gateway[Recovery MCP gateway]
+    Gateway --> Target[Isolated synthetic target]
+    API --> Investigator[LangGraph investigator]
+    Investigator --> Diagnostic[Read-only diagnostic MCP]
+    Diagnostic --> Target
+    DB -->|committed event pages| API
+```
+
+`backend/browser.py` binds a five-minute code to the configured operator. Pairing replaces prior unused codes. A successful consume under BEGIN IMMEDIATE deletes the used pairing and old session, then inserts the digest of the new 256-bit session ID and an independent random CSRF token. Sixteen login attempts per minute bound worker activity. Eight failed guesses exhaust a stored code. Sessions expire after 15 minutes idle or eight hours absolute. The host-only cookie is HttpOnly and SameSite=Strict. HTTPS uses a Secure `__Host-` cookie. Explicit literal-loopback HTTP uses a separate cookie name.
+
+`backend/auth.py` selects one credential family before request parsing, validates the exact Host when browser mode is enabled and applies no-store. The browser never receives signing keys, hop credentials or grants. In `backend/recovery_api.py`, browser decisions pass a session check into the existing `RecoveryStore.decide` writer. The check reloads the session and compares the configured operator with the recovery authority under the same SQLite write lock as decision and intent creation. Logout before this transaction rejects the decision. Logout afterwards revokes future browser access and leaves the durable intent executable.
+
+`backend/dashboard_schema.py` installs four additive v4 tables and domain triggers during the existing migration transaction. SQLite serializes writers. Each trigger allocates max sequence plus one for its incident and inserts the event before the domain commit. A failed write rolls back both. Timeline payloads expose resource IDs, an application event name, timestamp and an optional original recovery-event ID. Historical rows stay intact. Pre-timeline run start times are null. Legacy M2 observations with a matching M3 run are represented by that run.
+
+`backend/dashboard.py` reads bounded pages from one snapshot and releases the connection before the stream awaits or yields. One worker supports 16 concurrent streams. Each poll checks the session without extending idle expiry. Polls run every 500 ms, batches contain at most 100 events, and idle streams emit a heartbeat every 15 seconds. Report creation takes a writer reservation so reads, version allocation and the request UUID mapping observe one consistent database state. Readers use a side-effect-free recovery projection. The one-MiB limit bounds saved reports; long histories can exceed it.
+
+`frontend/src/App.tsx` owns the session and incident route. An incident-keyed workspace aborts obsolete reads and streams. `stream.ts` decodes frames, compares decimal IDs with BigInt and reconnects with the last confirmed sequence. The visible timeline retains 200 events. `RecoveryCard.tsx` freezes the displayed revision for a second confirmation. Server-side digest checks remain authoritative even when a newer revision commits before its event reaches the browser. Static deployment exposes only bundled assets and the two known page routes.

@@ -779,7 +779,8 @@ def test_migration_from_populated_v2_is_additive(rig: Rig, tmp_path: Path) -> No
             for row in source.execute(f"SELECT * FROM {name}"):
                 old.execute(f"INSERT INTO {name} VALUES ({','.join('?' for _ in row)})", row)
         for (sql,) in source.execute(
-            "SELECT sql FROM sqlite_master WHERE tbl_name='evidence' AND type IN ('trigger','index') AND sql IS NOT NULL"
+                "SELECT sql FROM sqlite_master WHERE tbl_name='evidence' AND type IN ('trigger','index') "
+                "AND name NOT LIKE 'timeline_%' AND sql IS NOT NULL"
         ):
             old.execute(sql)
         old.execute(
@@ -802,7 +803,7 @@ def test_migration_from_populated_v2_is_additive(rig: Rig, tmp_path: Path) -> No
         IncidentRepository(path).initialize()
         with connection(path) as db:
             assert db.execute("PRAGMA foreign_keys").fetchone() == (1,)
-            assert db.execute("PRAGMA user_version").fetchone() == (3,)
+            assert db.execute("PRAGMA user_version").fetchone() == (4,)
             assert db.execute("PRAGMA foreign_key_check").fetchall() == []
             assert [db.execute(f"SELECT * FROM {n}").fetchall() for n in names] == before
     assert rig.counts() == (0, 0)
