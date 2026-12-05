@@ -169,7 +169,7 @@ async def test_migration_operator_trigger_and_restart(tmp_path: Path) -> None:
         assert (await client.get(lookup)).status_code == 401
         assert (await client.get(lookup, headers=headers)).json() == saved
     with closing(sqlite3.connect(settings.db_path)) as db:
-        assert db.execute("PRAGMA user_version").fetchone() == (3,)
+        assert db.execute("PRAGMA user_version").fetchone() == (4,)
         assert db.execute("SELECT * FROM incidents").fetchall() == [row]
         assert db.execute("SELECT count(*) FROM observations").fetchone() == (1,)
 
@@ -177,11 +177,11 @@ async def test_migration_operator_trigger_and_restart(tmp_path: Path) -> None:
 async def test_future_schema_preserved(tmp_path: Path) -> None:
     path = tmp_path / "future.db"
     with closing(sqlite3.connect(path)) as db:
-        db.execute("PRAGMA user_version = 4")
+        db.execute("PRAGMA user_version = 5")
     with pytest.raises(RuntimeError, match="Unsupported"):
         IncidentRepository(path).initialize()
     with closing(sqlite3.connect(path)) as db:
-        assert db.execute("PRAGMA user_version").fetchone() == (4,)
+        assert db.execute("PRAGMA user_version").fetchone() == (5,)
         assert db.execute("SELECT name FROM sqlite_master").fetchall() == []
 
 

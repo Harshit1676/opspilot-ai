@@ -60,3 +60,13 @@ Proposals for milestone review, 2026-12-02.
 - One student operates a loopback-only installation with synthetic data. Which symptom and fixture should anchor the public walkthrough? The proposed first case is a seeded unhealthy flag.
 - Which model provider, cost ceiling and retention period should the demo use? Confirm before introducing provider credentials or storing live responses.
 - The license notice reserves rights. Changing the project license requires explicit owner approval.
+
+## M5 approved design and implementation choices
+
+- Use a local terminal pairing code with a server-side session. Putting the CLI bearer in a browser would grant longer-lived authority to page scripts. A new pairing replaces the active session. Database access and the operator terminal remain privileged.
+- Use SQLite triggers for event allocation. They cover every existing write path, including startup interruption and M4 executor reservations. A separate publisher or an in-memory stream could lose the event between commit and notification. The cost is schema-level coupling to the domain tables.
+- Retain the existing synchronous investigation response and add a separate committed-event stream. A dropped POST can have committed, so the operator checks history before starting another investigation. SSE is an at-least-once read channel with client deduplication.
+- Use React component state, explicit typed Zod decoders and abortable Fetch requests. One operator and two top-level routes do not require a global state library. Vite builds static assets; Tailwind is compiled locally. Production makes no CDN requests.
+- Store reports as immutable versioned snapshots. Saving consumes more disk space than a query link, but later evidence cannot change a report the operator already reviewed. The single writer holds the lock while building a bounded snapshot.
+- Pin Node 24.23.0 and bundled npm 11.21.3, check in the npm lock and use npm ci. Windows development uses a process-scoped PATH for a verified portable distribution. The Python 3.11.9 runtime and requirements remain unchanged.
+- The lockfile records npm package origins, integrity hashes and declared licenses. The Vite build publishes the bundled packages' notices at `/assets/third-party-licenses.md`.

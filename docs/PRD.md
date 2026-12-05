@@ -119,3 +119,20 @@ A resolved recovery requires approval of the exact revision, an applied target r
 The initial deployment serves one local operator and one active investigation. A simulated health check establishes recovery only for its defined condition. LLM quality depends on evidence and the selected model. Use synthetic operational data throughout.
 
 Production infrastructure, arbitrary commands or file reads, autonomous approval, internet target discovery, multi-tenant identity, enterprise incident integrations and multi-agent coordination are outside the demo scope.
+
+## Dashboard API and acceptance
+
+The dashboard is enabled by explicit browser-mode configuration. All paths below use `/api/v1`. A session response supplies the configured operator and an in-memory CSRF token. A browser mutation requires the exact configured Origin and one `X-CSRF-Token` header. A missing, expired or revoked session yields 401. Policy failure yields 403. Pairing accepts JSON and an exact Origin, returns 415 for another media type and 429 on rate limits. CLI callers retain existing bearer and optional-Origin semantics.
+
+| Endpoint | Observable result |
+| --- | --- |
+| POST /session, GET /session, DELETE /session | Pair using `{"code":"…"}`, inspect the current browser session, or revoke it and expire the cookie (204). |
+| GET /dashboard, GET /incidents | Persisted totals and a descending keyset page of incidents. |
+| GET /incidents/{id}/investigation-history, /earlier-observations, /recoveries | Incident-scoped pages with evidence, pre-run observations or revision/decision/receipt/verification history. Child paths share the incident prefix. |
+| GET /incidents/{id}/timeline, /events | Ascending committed events with snapshot high-water, or replayable SSE. Event IDs use canonical incident UUID, dot, decimal sequence. |
+| POST /incidents/{id}/reports | Body contains a request UUID in `request_id`. A fresh request creates a version (201). Reusing that UUID returns the original version. |
+| GET /incidents/{id}/reports, /reports/{version} | Page saved versions or retrieve the immutable snapshot at that incident and version. |
+
+List pages return `items` and nullable `next_cursor`; follow a cursor on its originating collection. The timeline instead returns `items` and `high_water`. Supply `cursor` for snapshot pages and `Last-Event-ID` for stream replay. Limits range from 1 to 100. Invalid or foreign cursors produce 422, future stream positions 409 and unavailable positions 410. Snapshots over one MiB produce 413. A missing child produces 404.
+
+Acceptance requires live evidence before the investigation POST finishes, replay without duplicates, approval against a frozen revision, zero effects on denial, visible unresolved verification after an applied receipt, report retrieval after restart and session rejection after logout. Earlier resources retain their available timestamps and evidence. M1 incident status stays open through recovery.

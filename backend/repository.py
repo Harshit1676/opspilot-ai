@@ -27,7 +27,7 @@ class IncidentRepository:
         with connection(self.path) as db, db:
             db.execute("BEGIN IMMEDIATE")
             version = db.execute("PRAGMA user_version").fetchone()[0]
-            if version not in (0, 1, 2, 3):
+            if version not in (0, 1, 2, 3, 4):
                 raise RuntimeError("Unsupported incident database schema version")
             if version == 0:
                 db.execute("""
@@ -75,6 +75,10 @@ class IncidentRepository:
                 from .recovery_store import migrate
                 migrate(db)
                 db.execute("PRAGMA user_version = 3")
+            if version < 4:
+                from .dashboard_schema import migrate as migrate_dashboard
+                migrate_dashboard(db)
+                db.execute("PRAGMA user_version = 4")
             # Startup owns the database exclusively under the single-worker policy.
             for (run_id,) in db.execute("SELECT run_id FROM runs WHERE status='running'").fetchall():
                 ids = [r[0] for r in db.execute("SELECT evidence_id FROM evidence WHERE run_id=? ORDER BY rowid", (run_id,))]

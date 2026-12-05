@@ -43,3 +43,15 @@ Use a concrete incident from the demo when answering. Each advanced question ask
 - Why does a malformed POST without credentials receive 401? Identify where Origin is checked and what a valid token with a disallowed Origin receives.
 - What does the connection context manager do on an exception, and which context actually closes the connection?
 - How does the restart test establish persistence, and what additional failure would a second independent process reveal?
+
+## M5 browser systems
+
+| Difficulty | Topic | Question |
+| --- | --- | --- |
+| Foundation | React state | Which state survives a reload, and how does the UI recover the session and CSRF token? |
+| Foundation | Browser security | Which requests carry the HttpOnly cookie? What do SameSite, exact Origin and the CSRF header each check? |
+| Intermediate | SQLite | How could an authorization check before a transaction accept a revoked session? Demonstrate both writer orders. |
+| Intermediate | Streaming | How does the snapshot high-water value close the gap between reading history and opening SSE? What does BigInt protect? |
+| Intermediate | UI correctness | What happens if an old incident fetch resolves after navigation or a revision changes during confirmation? |
+| Advanced | Reports and recovery | How can a report honestly contain an applied receipt and unresolved recovery? Which database row authorizes the claim that the repair took effect? |
+| Advanced | Testing | How would you prove an evidence event arrived before POST completion and that reconnect did not duplicate it in the DOM? |
