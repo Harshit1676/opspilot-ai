@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { App, Login } from "./App";
-import { Evidence } from "./IncidentDetail";
+import { Evidence, IncidentDetail } from "./IncidentDetail";
 import { RecoveryCard } from "./RecoveryCard";
-import { api, Entry, incident, Proposal, session, stamp } from "./api";
+import { api, Entry, incident, proposal, Proposal, run, session, stamp } from "./api";
 import { advance, follow, readFrames, sequence } from "./stream";
 
 const id = crypto.randomUUID(),
@@ -18,7 +18,7 @@ const base: Proposal = {
   service_id: "order-service",
   arguments: { fault_instance_id: fault },
   expected_effect: "Clear the seeded fault",
-  expires_at: 1800000000,
+  expires_at: Date.now() / 1000 + 120,
   state: "awaiting_approval",
   reason: "",
   decision: null,
@@ -27,7 +27,7 @@ const base: Proposal = {
   verification: [],
 };
 const item: Entry = {
-  id: id + ".2",
+  id: `${id}.2`,
   at: 1800000000,
   resource: eid,
   kind: "evidence_saved",
@@ -45,6 +45,77 @@ afterEach(() => {
   vi.useRealTimers();
 });
 describe("API and stream contracts", () => {
+  it.each([409, 410, 422])(
+    "replaces an invalid cursor on %s and accepts the next event",
+    async (status) => {
+      const controller = new AbortController();
+      const reload = vi.fn(async () => id + ".1");
+      const frame = new Response("id: " + item.id + "\ndata: " + JSON.stringify(item) + "\n\n", {
+        headers: { "Content-Type": "text/event-stream" },
+      });
+      const fetcher = vi.fn().mockResolvedValueOnce(json({}, status)).mockResolvedValueOnce(frame);
+      vi.stubGlobal("fetch", fetcher);
+      const received = vi.fn(() => controller.abort());
+      await follow(id, id + ".99", controller.signal, received, vi.fn(), reload);
+      expect(reload).toHaveBeenCalledTimes(1);
+      expect(fetcher.mock.calls[1][1].headers["Last-Event-ID"]).toBe(id + ".1");
+      expect(received).toHaveBeenCalledWith(item);
+    },
+  );
+  it("bounds failed resets and surfaces permanent stale state", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => json({}, 410)),
+    );
+    const reload = vi.fn(async () => {
+      throw Error("Snapshot unavailable");
+    });
+    const status = vi.fn();
+    const task = follow(id, id + ".1", new AbortController().signal, vi.fn(), status, reload);
+    await vi.runAllTimersAsync();
+    await task;
+    expect(reload).toHaveBeenCalledTimes(3);
+    expect(status).toHaveBeenLastCalledWith("Timeline reset failed · reopen incident");
+  });
+  it.each([
+    "unknown kind",
+    "missing ID",
+    "duplicate data",
+    "oversized complete",
+    "oversized partial",
+  ])("rejects %s without accepting a frame", async (fault) => {
+    const data =
+      "data: " + JSON.stringify(fault === "unknown kind" ? { ...item, kind: "unreviewed" } : item);
+    const frames: Record<string, string> = {
+      "unknown kind": "id: " + item.id + "\n" + data + "\n\n",
+      "missing ID": data + "\n\n",
+      "duplicate data": "id: " + item.id + "\n" + data + "\n" + data + "\n\n",
+      "oversized complete": ":" + "é".repeat(16500) + "\n\n",
+      "oversized partial": ":" + "x".repeat(32800),
+    };
+    const accept = vi.fn();
+    await expect(
+      readFrames(
+        new Response(frames[fault], { headers: { "Content-Type": "text/event-stream" } }),
+        accept,
+        new AbortController().signal,
+      ),
+    ).rejects.toThrow();
+    expect(accept).not.toHaveBeenCalled();
+  });
+  it("rejects unsupported persisted states and verification outcomes", () => {
+    expect(proposal.safeParse({ ...base, state: "repaired" }).success).toBe(false);
+    expect(
+      proposal.safeParse({
+        ...base,
+        verification: [{ invocation: id, observed: null, outcome: "ok" }],
+      }).success,
+    ).toBe(false);
+    expect(
+      run.safeParse({ run_id: id, status: "done", evidence: [], conclusion: null }).success,
+    ).toBe(false);
+  });
   it("rejects a malformed typed resource", async () => {
     vi.stubGlobal(
       "fetch",
@@ -86,7 +157,7 @@ describe("API and stream contracts", () => {
     );
     const accepted = vi.fn(),
       state = vi.fn();
-    await follow(id, id + ".1", controller.signal, accepted, state);
+    await follow(id, id + ".1", controller.signal, accepted, state, vi.fn());
     expect(cursors).toEqual([id + ".1", id + ".2"]);
     expect(accepted).toHaveBeenCalledTimes(1);
     expect(state).toHaveBeenCalledWith("Disconnected · reconnecting");
@@ -102,6 +173,76 @@ describe("API and stream contracts", () => {
   });
 });
 describe("operator controls", () => {
+  it.each(["card", "approval", "denial"])(
+    "expires an open %s without submitting a decision",
+    (mode) => {
+      vi.useFakeTimers();
+      const request = vi.fn();
+      vi.stubGlobal("fetch", request);
+      render(
+        <RecoveryCard
+          item={{ ...base, expires_at: Date.now() / 1000 + 2 }}
+          csrf="csrf"
+          refresh={vi.fn()}
+        />,
+      );
+      if (mode !== "card") fireEvent.click(screen.getByRole("button", { name: "Review " + mode }));
+      act(() => vi.advanceTimersByTime(2001));
+      expect(screen.getByRole("status").textContent).toContain("Decision window expired");
+      expect(screen.queryByRole("button", { name: /Confirm/ })).toBeNull();
+      for (const name of ["Review approval", "Review denial"])
+        expect((screen.getByRole("button", { name }) as HTMLButtonElement).disabled).toBe(true);
+      expect(request).not.toHaveBeenCalled();
+    },
+  );
+  it("disables decisions while resetting and discards a snapshot returned after navigation", async () => {
+    let finish!: (r: Response) => void,
+      snapshots = 0;
+    const events: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        const owner = url.includes(id) ? id : fault;
+        if (url.endsWith("/timeline/snapshot")) {
+          if (owner === id && ++snapshots === 2)
+            return new Promise<Response>((r) => {
+              finish = r;
+            });
+          return json({ items: [], high_water: owner + ".0" });
+        }
+        if (url.endsWith("/events")) {
+          events.push(owner);
+          if (owner === id) return json({}, 409);
+          return new Promise<Response>(() => {});
+        }
+        if (url.endsWith(owner))
+          return json({
+            incident_id: owner,
+            title: owner,
+            symptom: "slow",
+            service_id: "order-service",
+            status: "open",
+            created_at: "t",
+            updated_at: "t",
+          });
+        return json({
+          items: url.endsWith("/recoveries") && owner === id ? [base] : [],
+          next_cursor: null,
+        });
+      }),
+    );
+    const view = render(<IncidentDetail key={id} id={id} csrf="csrf" />);
+    await waitFor(() => expect(finish).toBeTypeOf("function"), { timeout: 3000 });
+    expect(
+      (screen.getByRole("button", { name: "Review approval" }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+    view.rerender(<IncidentDetail key={fault} id={fault} csrf="csrf" />);
+    await screen.findByRole("heading", { name: fault });
+    await act(async () => finish(json({ items: [item], high_water: item.id })));
+    expect(events.filter((owner) => owner === id)).toHaveLength(1);
+    expect(screen.queryByText("evidence saved")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Review approval" })).toBeNull();
+  });
   it("shows pairing validation and server failure without retaining the code", async () => {
     vi.stubGlobal(
       "fetch",
@@ -121,7 +262,9 @@ describe("operator controls", () => {
       "fetch",
       vi.fn((url: string) => {
         if (url.endsWith("/session"))
-          return Promise.resolve(json({ operator: "student", csrf: "csrf" }));
+          return Promise.resolve(
+            json({ operator: "student", csrf: "csrf", expires_at: Date.now() / 1000 + 900 }),
+          );
         return new Promise<Response>((resolve) => pending.set(url, resolve));
       }),
     );
@@ -201,7 +344,8 @@ describe("operator controls", () => {
     const view = render(<RecoveryCard item={base} csrf="csrf" refresh={refresh} />);
     fireEvent.click(screen.getByRole("button", { name: "Review approval" }));
     view.rerender(<RecoveryCard stale item={base} csrf="csrf" refresh={refresh} />);
-    const confirm = () => screen.getByRole("button", { name: "Confirm approval" }) as HTMLButtonElement;
+    const confirm = () =>
+      screen.getByRole("button", { name: "Confirm approval" }) as HTMLButtonElement;
     expect(confirm().disabled).toBe(true);
     view.rerender(<RecoveryCard item={{ ...base }} csrf="csrf" refresh={refresh} />);
     expect(confirm().disabled).toBe(false);
@@ -223,7 +367,7 @@ describe("operator controls", () => {
   it.each([
     ["uncertain", "Execution uncertain"],
     ["unresolved", "Repair applied · verification unsuccessful"],
-  ])("distinguishes %s", (state, label) => {
+  ] as const)("distinguishes %s", (state, label) => {
     render(
       <RecoveryCard
         item={{

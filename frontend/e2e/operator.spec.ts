@@ -130,9 +130,16 @@ test("restart reopens the saved report in a freshly paired browser", async ({ pa
   await page.getByRole("link", { name: example }).click();
   await page.getByRole("button", { name: "Open version 1" }).click();
   await expect(page.getByRole("heading", { name: "Report version 1" })).toBeVisible();
-  const first = await (await page.request.get("/api/v1" + new URL(page.url()).pathname + "/reports/1")).json();
+  const first = await (
+    await page.request.get("/api/v1" + new URL(page.url()).pathname + "/reports/1")
+  ).json();
   expect(first.investigations).toHaveLength(0);
   expect(first.recoveries).toHaveLength(0);
+  expect(first.saved_by).toBe("demo-operator");
+  expect(first.snapshot_format).toBe(2);
+  expect(first.timeline.map((e: { id: string; kind: string }) => [e.id, e.kind])).toEqual([
+    [first.incident.incident_id + ".1", "incident_created"],
+  ]);
   await page.getByRole("button", { name: "Open version 2" }).click();
   await expect(page.getByRole("heading", { name: "Report version 2" })).toBeVisible();
   await page.getByRole("button", { name: "Sign out" }).click();

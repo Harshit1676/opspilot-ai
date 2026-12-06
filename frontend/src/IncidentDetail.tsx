@@ -15,34 +15,38 @@ import {
   stamp,
   timeline,
 } from "./api";
-import { advance, follow } from "./stream";
+import { advance, follow, sequence } from "./stream";
 import { RecoveryCard } from "./RecoveryCard";
 
-function usePages<T>(path: string, schema: z.ZodType<T>, refresh: number) {
+function usePages<T>(path: string, schema: z.ZodType<T>) {
   const [items, setItems] = useState<T[]>([]),
     [cursor, setCursor] = useState<string | null>(null),
     [error, setError] = useState("");
-  const [loaded, setLoaded] = useState(-1);
+  const [pending, setPending] = useState(true);
   const generation = useRef(0);
   const read = useCallback(
-    async (next: string | null, signal?: AbortSignal) => {
+    async (next: string | null = null, signal?: AbortSignal) => {
       const sequence = ++generation.current;
+      setPending(true);
       try {
         const result = await api(
           path + (next ? "?cursor=" + encodeURIComponent(next) : ""),
           page(schema),
           { signal, headers: next ? {} : { "X-OpsPilot-Passive": "1" } },
         );
-        if (signal?.aborted || sequence !== generation.current) return;
+        if (signal?.aborted || sequence !== generation.current) return false;
         setItems((old) => (next ? [...old, ...result.items] : result.items));
         setCursor(result.next_cursor);
         setError("");
-        setLoaded(refresh);
+        return true;
       } catch (e) {
         if (!signal?.aborted && sequence === generation.current) setError((e as Error).message);
+        return false;
+      } finally {
+        if (!signal?.aborted && sequence === generation.current) setPending(false);
       }
     },
-    [path, schema, refresh],
+    [path, schema],
   );
   useEffect(() => {
     const controller = new AbortController();
@@ -51,10 +55,11 @@ function usePages<T>(path: string, schema: z.ZodType<T>, refresh: number) {
       controller.abort();
       generation.current++;
     };
-  }, [read, refresh]);
+  }, [read]);
   return {
     items,
-    pending: loaded !== refresh,
+    pending,
+    read,
     more: cursor ? (
       <button className="secondary" onClick={() => void read(cursor)}>
         Load more
@@ -114,15 +119,21 @@ export function IncidentDetail({ id, csrf }: { id: string; csrf: string }) {
     [entries, setEntries] = useState<Entry[]>([]),
     [link, setLink] = useState("Connecting");
   const [error, setError] = useState(""),
-    [busy, setBusy] = useState(false),
-    [refresh, setRefresh] = useState(0);
-  const update = () => setRefresh((v) => v + 1);
+    [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState<z.infer<typeof report> | null>(null),
     requestId = useRef<string | null>(null);
-  const investigations = usePages(path + "/investigation-history", run, refresh),
-    recovery = usePages(path + "/recoveries", proposal, refresh);
-  const earlier = usePages(path + "/earlier-observations", legacy, refresh),
-    versions = usePages(path + "/reports", reportIndex, refresh);
+  const investigations = usePages(path + "/investigation-history", run),
+    recovery = usePages(path + "/recoveries", proposal);
+  const earlier = usePages(path + "/earlier-observations", legacy),
+    versions = usePages(path + "/reports", reportIndex);
+  const refreshRuns = investigations.read,
+    refreshRecovery = recovery.read;
+  const update = () => {
+    void refreshRuns();
+    void refreshRecovery();
+    void versions.read();
+    void earlier.read();
+  };
   useEffect(() => {
     const controller = new AbortController(),
       signal = controller.signal;
@@ -130,39 +141,63 @@ export function IncidentDetail({ id, csrf }: { id: string; csrf: string }) {
       const info = await api(path, incident, { signal });
       if (signal.aborted) return;
       setItem(info);
-      let cursor = id + ".0",
-        cutoff: string | undefined,
-        history: Entry[] = [];
-      do {
-        const result = await api(path + "/timeline?cursor=" + cursor, timeline, { signal });
-        cutoff ??= result.high_water;
-        for (const event of result.items) {
-          if (advance(cursor, event, id)) {
-            history.push(event);
-            cursor = event.id;
-          }
-          if (cursor === cutoff) break;
+      async function refreshHistories() {
+        const refreshed = await Promise.all([
+          refreshRuns(null, signal),
+          refreshRecovery(null, signal),
+        ]);
+        signal.throwIfAborted();
+        if (!refreshed.every(Boolean)) throw Error("Incident histories could not be refreshed.");
+      }
+      async function loadSnapshot() {
+        const result = await api(path + "/timeline/snapshot", timeline, {
+          signal,
+          headers: { "X-OpsPilot-Passive": "1" },
+        });
+        sequence(result.high_water, id);
+        let previous: string | undefined;
+        for (const item of result.items) {
+          if (sequence(item.id, id) === 0n || (previous && !advance(previous, item, id)))
+            throw Error("Invalid timeline snapshot order.");
+          previous = item.id;
         }
-        history = history.slice(-200);
-      } while (cursor !== cutoff && !signal.aborted);
+        if ((previous ?? id + ".0") !== result.high_water) throw Error("Invalid snapshot cutoff.");
+        signal.throwIfAborted();
+        await refreshHistories();
+        signal.throwIfAborted();
+        setEntries(result.items);
+        return result.high_water;
+      }
+      const cursor = await loadSnapshot();
       if (signal.aborted) return;
-      setEntries(history);
+      let refreshScheduled = false;
       await follow(
         id,
         cursor,
         signal,
         (e) => {
           setEntries((old) => [...old.slice(-199), e]);
-          update();
+          if (!refreshScheduled) {
+            refreshScheduled = true;
+            queueMicrotask(() => {
+              refreshScheduled = false;
+              if (!signal.aborted) {
+                void refreshRuns(null, signal);
+                void refreshRecovery(null, signal);
+              }
+            });
+          }
         },
         setLink,
+        loadSnapshot,
+        refreshHistories,
       );
     }
     void connect().catch((e) => {
       if (!signal.aborted) setError(e.message);
     });
     return () => controller.abort();
-  }, [id, path]);
+  }, [id, path, refreshRuns, refreshRecovery]);
   async function act(fn: () => Promise<unknown>, ambiguous = false) {
     setBusy(true);
     setError("");
@@ -268,7 +303,7 @@ export function IncidentDetail({ id, csrf }: { id: string; csrf: string }) {
               item={p}
               csrf={csrf}
               refresh={update}
-              stale={recovery.pending}
+              stale={link !== "Live" || recovery.pending || Boolean(recovery.error)}
             />
           ))}
         {recovery.more}
@@ -288,7 +323,7 @@ export function IncidentDetail({ id, csrf }: { id: string; csrf: string }) {
               item={p}
               csrf={csrf}
               refresh={update}
-              stale={recovery.pending}
+              stale={link !== "Live" || recovery.pending || Boolean(recovery.error)}
             />
           ))}
         {investigations.items
@@ -345,6 +380,23 @@ export function IncidentDetail({ id, csrf }: { id: string; csrf: string }) {
               {stamp(saved.created)} · Cutoff {saved.cutoff}
             </p>
             <p>{saved.legacy_coverage}</p>
+            <p>
+              Snapshot format {saved.snapshot_format} · Saved by {saved.saved_by ?? "Unavailable"}
+            </p>
+            {saved.snapshot_format === 1 ? (
+              <p>{saved.missing_history}</p>
+            ) : (
+              <details>
+                <summary>Saved timeline ({saved.timeline.length} events)</summary>
+                <ol>
+                  {saved.timeline.map((e) => (
+                    <li key={e.id}>
+                      <code>{e.id}</code> · {e.kind.replaceAll("_", " ")} · {stamp(e.at)}
+                    </li>
+                  ))}
+                </ol>
+              </details>
+            )}
             <h4>{saved.incident.title}</h4>
             <p>{saved.incident.symptom}</p>
             {saved.investigations.map((r) => (
@@ -355,10 +407,20 @@ export function IncidentDetail({ id, csrf }: { id: string; csrf: string }) {
             ))}
             {saved.recoveries.map((r) => (
               <p key={r.proposal_id}>
-                Recovery revision {r.revision} · {r.decision?.operator_id ?? "Decision unavailable"}{" "}
+                Recovery revision {r.revision} ·{" "}
+                {r.decision
+                  ? r.decision.decision +
+                    " by " +
+                    r.decision.operator_id +
+                    " at " +
+                    stamp(r.decision.decided)
+                  : "Decision unavailable"}{" "}
                 · {r.state}
                 {r.receipt && " · Target receipt: " + r.receipt.outcome} ·{" "}
                 {r.reason.replaceAll("_", " ")}
+                {r.state === "uncertain" && " · Execution outcome uncertain"}
+                {r.receipt?.outcome === "applied" &&
+                  (r.state === "resolved" ? " · Verified healthy" : " · Recovery not verified")}
               </p>
             ))}
             <details>

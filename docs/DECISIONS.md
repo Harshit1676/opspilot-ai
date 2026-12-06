@@ -70,3 +70,10 @@ Proposals for milestone review, 2026-12-02.
 - Store reports as immutable versioned snapshots. Saving consumes more disk space than a query link, but later evidence cannot change a report the operator already reviewed. The single writer holds the lock while building a bounded snapshot.
 - Pin Node 24.23.0 and bundled npm 11.21.3, check in the npm lock and use npm ci. Windows development uses a process-scoped PATH for a verified portable distribution. The Python 3.11.9 runtime and requirements remain unchanged.
 - The lockfile records npm package origins, integrity hashes and declared licenses. The Vite build publishes the bundled packages' notices at `/assets/third-party-licenses.md`.
+
+### M5 independent review corrections
+
+- Store the exact timeline rows and saver with the rest of the immutable report. Rebuilding an older report from live rows cannot recover what its author saw. The additional bytes count toward the existing rejection limit. For a legacy report, expose which fields were never captured.
+- Fetch a bounded timeline tail and its cursor together during reset. Follow it with authoritative history reads and reconnect from the captured cursor so concurrent commits can still be replayed. Three resets without cursor progress bound repeated requests when a client cannot decode the server's contract.
+- Keep authorization in the existing decision transaction. A browser timer makes expiry visible without mutating historical data. A stale recovery read temporarily costs the operator the ability to confirm, while preserving the reviewed revision and the server's authority.
+- Count stored recovery states separately from incident status. Retain both the target receipt and the independent probe outcome so an operator can explain an applied effect with unavailable verification.

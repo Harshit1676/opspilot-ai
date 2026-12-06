@@ -3,7 +3,14 @@ from typing import Awaitable, Callable
 
 from fastapi import Request, Response
 
-from .browser import COOKIE_NAMES, SESSION, digest, forbidden, unauthorized
+from .browser import (
+    COOKIE_NAMES,
+    SESSION,
+    digest,
+    effective_expiry,
+    forbidden,
+    unauthorized,
+)
 from .errors import ApiError, error_response
 from .repository import connection
 
@@ -54,7 +61,9 @@ def authorize(request: Request) -> None:
     if (write or origins) and origins != [settings.origin]:
         raise forbidden()
     with connection(settings.db_path) as db, db:
-        passive = request.method == "GET" and request.headers.get("x-opspilot-passive") == "1"
+        passive = (
+            request.method == "GET" and request.headers.get("x-opspilot-passive") == "1"
+        )
         touch = not path.endswith("/events") and not passive
         if touch:
             db.execute("BEGIN IMMEDIATE")
@@ -64,6 +73,7 @@ def authorize(request: Request) -> None:
             len(tokens) != 1 or not compare_digest(csrf.encode(), tokens[0].encode())
         ):
             raise forbidden()
+        request.state.expires_at = effective_expiry(db, key)
     request.state.session, request.state.csrf = key, csrf
 
 
@@ -78,6 +88,10 @@ async def protect_incidents(
         response = await call_next(request)
     if request.url.path.startswith("/api/"):
         response.headers["Cache-Control"] = "no-store"
+        if request.method != "DELETE" and hasattr(request.state, "expires_at"):
+            response.headers["X-OpsPilot-Session-Expires"] = str(
+                request.state.expires_at
+            )
     response.headers["Content-Security-Policy"] = (
         "default-src 'self'; connect-src 'self'; script-src 'self'; style-src 'self'; "
         "object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"

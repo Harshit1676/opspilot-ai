@@ -1,6 +1,7 @@
 """Browser authority, additive migration and dashboard read-model regressions."""
 
 import asyncio
+import json
 import secrets
 import sqlite3
 from concurrent.futures import ThreadPoolExecutor
@@ -384,7 +385,10 @@ def test_stream_replay_revocation_no_idle_renewal_and_cursor_checks(
 
         with connection(rig.repo.path) as db:
             touched = db.execute("SELECT touched FROM browser_sessions").fetchone()[0]
-        passive = http.get(f"{INC}/{rig.incident}/investigation-history", headers={"X-OpsPilot-Passive": "1"})
+        passive = http.get(
+            f"{INC}/{rig.incident}/investigation-history",
+            headers={"X-OpsPilot-Passive": "1"},
+        )
         assert passive.status_code == 200
         asyncio.run(exercise())
 
@@ -444,6 +448,133 @@ def test_intermediate_evidence_during_pending_post(tmp_path: Path) -> None:
                 )
 
     asyncio.run(check())
+
+
+@pytest.mark.parametrize("token", [None, "incorrect"])
+def test_rejected_csrf_preserves_original_deadline(
+    tmp_path: Path, token: str | None
+) -> None:
+    config = settings(tmp_path / "control.db")
+    app = create_app(config)
+    now = [1000.0]
+    app.state.browser = Browser(config, lambda: now[0])
+    with TestClient(app, base_url=ORIGIN) as http:
+        login = http.post(
+            SESSION,
+            headers={"Origin": ORIGIN},
+            json={"code": app.state.browser.issue()},
+        )
+        assert login.json()["expires_at"] == 1900
+        now[0] = 1899
+        headers = {"Origin": ORIGIN}
+        if token is not None:
+            headers["X-CSRF-Token"] = token
+        assert http.post(INC, headers=headers, json=BODY).status_code == 403
+        assert (
+            http.get(SESSION, headers={"X-OpsPilot-Passive": "1"}).json()["expires_at"]
+            == 1900
+        )
+        now[0] = 1900
+        assert http.get(SESSION).status_code == 401
+
+
+def test_frozen_timeline_and_attribution_after_restart(tmp_path: Path) -> None:
+    rig = Rig(tmp_path)
+    config = settings(rig.repo.path)
+    path = f"{INC}/{rig.incident}"
+    body = {"request_id": str(uuid4())}
+    with TestClient(create_app(config), base_url=ORIGIN) as http:
+        headers = pair(http, http.app.state.browser)
+        before = http.get(path + "/timeline/snapshot").json()
+        first = http.post(path + "/reports", headers=headers, json=body).json()
+        assert first["snapshot_format"] == 2 and first["saved_by"] == "student"
+        assert (
+            first["timeline"] == before["items"]
+            and first["cutoff"] == before["high_water"]
+        )
+        rig.seed()
+        rig.decide("deny")
+        later = http.post(
+            path + "/reports", headers=headers, json={"request_id": str(uuid4())}
+        ).json()
+        assert later["timeline"][: len(first["timeline"])] == first["timeline"]
+        assert later["timeline"][-2]["kind"] == "decision_deny"
+        assert later["recoveries"][0]["decision"]["operator_id"] == "student"
+        counts = http.get("/api/v1/dashboard").json()["recoveries_by_state"]
+        assert counts["unresolved"] == 1 and sum(counts.values()) == 1
+    with TestClient(create_app(config), base_url=ORIGIN) as http:
+        headers = pair(http, http.app.state.browser)
+        assert http.get(path + "/reports/1").json() == first
+        assert http.post(path + "/reports", headers=headers, json=body).json() == first
+
+
+def test_legacy_report_projection_is_read_only(tmp_path: Path) -> None:
+    rig = Rig(tmp_path)
+    config = settings(rig.repo.path)
+    path = f"{INC}/{rig.incident}/reports"
+    request_id = str(uuid4())
+    with TestClient(create_app(config), base_url=ORIGIN) as http:
+        headers = pair(http, http.app.state.browser)
+        record = http.post(
+            path, headers=headers, json={"request_id": str(uuid4())}
+        ).json()
+        for field in ("timeline", "saved_by", "snapshot_format"):
+            del record[field]
+        record["version"] = 2
+        original = json.dumps(record)
+        with connection(config.db_path) as db, db:
+            db.execute(
+                "INSERT INTO incident_reports VALUES(?,?,?,?,?)",
+                (str(rig.incident), 2, request_id, record["created"], original),
+            )
+        legacy = http.get(path + "/2").json()
+        assert legacy["snapshot_format"] == 1 and legacy["missing_history"]
+        assert legacy["saved_by"] is legacy["timeline"] is None
+        assert (
+            http.post(path, headers=headers, json={"request_id": request_id}).json()
+            == legacy
+        )
+        with connection(config.db_path) as db:
+            assert (
+                db.execute(
+                    "SELECT snapshot FROM incident_reports WHERE version=2"
+                ).fetchone()[0]
+                == original
+            )
+
+
+def test_report_includes_full_timeline_beyond_stream_window(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cfg = settings(tmp_path / "history.db")
+    with TestClient(create_app(cfg), base_url=ORIGIN) as http:
+        headers = pair(http, http.app.state.browser)
+        iid = http.post(INC, headers=headers, json=BODY).json()["incident_id"]
+        with connection(cfg.db_path) as db, db:
+            db.executemany(
+                "INSERT INTO runs VALUES(?,?,?,'running',NULL)",
+                [(str(uuid4()), iid, "order-service") for _ in range(205)],
+            )
+        path = INC + "/" + iid
+        recent = http.get(path + "/timeline/snapshot").json()
+        assert len(recent["items"]) == 200 and recent["items"][0]["id"] == iid + ".7"
+        report = http.post(
+            path + "/reports", headers=headers, json={"request_id": str(uuid4())}
+        ).json()
+        assert [e["id"] for e in report["timeline"]] == [
+            f"{iid}.{n}" for n in range(1, 207)
+        ]
+        without_events = json.dumps(
+            {**report, "timeline": []}, separators=(",", ":")
+        ).encode()
+        monkeypatch.setattr("backend.dashboard.MAX_REPORT", len(without_events) + 100)
+        assert (
+            http.post(
+                path + "/reports", headers=headers, json={"request_id": str(uuid4())}
+            ).status_code
+            == 413
+        )
+        assert len(http.get(path + "/reports").json()["items"]) == 1
 
 
 def test_absolute_expiry_despite_activity(tmp_path: Path) -> None:

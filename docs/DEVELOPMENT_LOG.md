@@ -110,3 +110,17 @@ Each row used a fresh isolated target. Chromium paired, created an incident and 
 The six live Chromium scenario steps passed. Project-scoped checks returned zero remaining containers, networks, volumes or image tags for the three final projects and the earlier interrupted confirmation run. [Real overview](dashboard/overview.png) · [Real approval screen](dashboard/approval.png)
 
 The single-worker deployment supports one active operator and up to 16 incident streams. Reports are bounded to one MiB. Historical records retain known timestamps and leave unavailable times absent. Hosted M5 CI awaits publication approval.
+
+### M5 independent review corrections · December 6, 2026
+
+The independent review of PR #6 at `8927d88f4103a5c0b7497e54793c4681c4c26599` requested changes to report history, expiry presentation, cursor reset and browser contract validation. New reports persist format 2 with the saving principal and ordered timeline in the original save transaction. Format-1 reads identify missing data. The dashboard now shows persisted recovery counts, the effective session deadline and decision eligibility. Unknown events or invalid cursors trigger a bounded read-only refresh. References: [report and timeline implementation](../backend/dashboard.py), [stream reader](../frontend/src/stream.ts), [decision controls](../frontend/src/RecoveryCard.tsx).
+
+Local verification passed 169 backend tests, 28 frontend tests and two offline Chromium tests. TypeScript, the production build, pip check and Ruff on the changed Python files passed. Vite emitted the two previously observed third-party Zod comment warnings. Regression cases cover immutable history across restart, rejection at the report size limit, legacy bytes, rejected CSRF near idle expiry, expired confirmations, invalid frames, cursor recovery and navigation during a pending reset.
+
+| Live Chromium scenario | Incident | Last sequence | Observed recovery | Target effects / receipts |
+| --- | --- | ---: | --- | ---: |
+| Approve | `13844172-b0ec-4d91-96e4-a99d2c24f9c0` | 15 | Applied receipt and fresh healthy probe, resolved | 1 / 1 |
+| Deny | `39f087ef-5c12-451f-848d-49e65cd2709c` | 8 | Denied, unresolved, no dispatch receipt | 0 / 0 |
+| Stop diagnostics after repair | `eb9624cc-9ec3-417b-905d-72f7de9398ed` | 17 | Applied receipt, two unavailable probes, unresolved | 1 / 1 |
+
+All six live workflow and restart steps passed. Each incident stayed open, delivered evidence while the investigation was pending, resumed SSE from sequence 3 and reopened report version 1 with its original single event and saver. Target counts came directly from each isolated target database. After cleanup, Docker label queries returned zero containers, networks, volumes and images for all three demo projects.

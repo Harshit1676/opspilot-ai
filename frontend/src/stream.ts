@@ -1,18 +1,27 @@
 import { check, entry, Entry, HttpError } from "./api";
 
+class InvalidTimeline extends Error {}
+const frameLimit = 32 * 1024;
+const encoder = new TextEncoder();
+
+function checkSize(text: string) {
+  if (text.length > frameLimit || encoder.encode(text).length > frameLimit)
+    throw new InvalidTimeline("Invalid stream size.");
+}
+
 export function sequence(id: string, incident: string): bigint {
   const [owner, number, ...rest] = id.split(".");
   if (owner !== incident || rest.length || !/^(0|[1-9]\d{0,18})$/.test(number ?? ""))
-    throw Error("Invalid event ID.");
+    throw new InvalidTimeline("Invalid event ID.");
   const seq = BigInt(number);
-  if (seq > 9223372036854775807n) throw Error("Invalid event ID.");
+  if (seq > 9223372036854775807n) throw new InvalidTimeline("Invalid event ID.");
   return seq;
 }
 export function advance(previous: string, event: Entry, incident: string): boolean {
   const last = sequence(previous, incident),
     next = sequence(event.id, incident);
   if (next <= last) return false;
-  if (next !== last + 1n) throw Error("Timeline gap. Replaying from last confirmed event.");
+  if (next !== last + 1n) throw new InvalidTimeline("Timeline gap.");
   return true;
 }
 export async function readFrames(
@@ -21,7 +30,7 @@ export async function readFrames(
   signal: AbortSignal,
 ) {
   if (!response.headers.get("content-type")?.startsWith("text/event-stream") || !response.body)
-    throw Error("Invalid stream.");
+    throw new InvalidTimeline("Invalid stream.");
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = "";
   try {
@@ -33,15 +42,21 @@ export async function readFrames(
       while ((end = buffer.indexOf("\n\n")) >= 0) {
         const frame = buffer.slice(0, end);
         buffer = buffer.slice(end + 2);
-        if (frame.startsWith(":")) continue;
-        const lines = frame.split("\n"),
-          id = lines.find((v) => v.startsWith("id: "))?.slice(4);
-        const data = lines.find((v) => v.startsWith("data: "))?.slice(6);
-        const item = entry.parse(JSON.parse(data ?? "null"));
-        if (id !== item.id) throw Error("Invalid stream identity.");
+        checkSize(frame);
+        if (frame.startsWith(":") && !frame.includes("\n")) continue;
+        const lines = frame.split("\n");
+        if (lines.length !== 2 || !lines[0].startsWith("id: ") || !lines[1].startsWith("data: "))
+          throw new InvalidTimeline("Malformed timeline frame.");
+        let item: Entry;
+        try {
+          item = entry.parse(JSON.parse(lines[1].slice(6)));
+        } catch {
+          throw new InvalidTimeline("Unsupported timeline event.");
+        }
+        if (lines[0].slice(4) !== item.id) throw new InvalidTimeline("Invalid stream identity.");
         if (!signal.aborted) accept(item);
       }
-      if (buffer.length > 32768) throw Error("Invalid stream size.");
+      checkSize(buffer.endsWith("\n") ? buffer.slice(0, -1) : buffer);
     }
   } finally {
     await reader.cancel().catch(() => {});
@@ -54,20 +69,42 @@ export async function follow(
   signal: AbortSignal,
   onEvent: (e: Entry) => void,
   status: (s: string) => void,
+  reload: () => Promise<string>,
+  refreshHistories?: () => Promise<void>,
 ) {
   let cursor = initial,
-    delay = 500;
+    delay = 500,
+    needsReset = false,
+    resets = 0,
+    reconnecting = false;
   while (!signal.aborted) {
     try {
-      const response = await check(
-        await fetch("/api/v1/incidents/" + incident + "/events", {
-          signal,
-          headers: { "Last-Event-ID": cursor },
-          cache: "no-store",
-          credentials: "same-origin",
-        }),
-      );
+      if (needsReset) {
+        if (resets >= 3) {
+          status("Timeline reset failed · reopen incident");
+          return;
+        }
+        resets++;
+        status("Refreshing timeline and recovery data");
+        cursor = await reload();
+        if (signal.aborted) return;
+        sequence(cursor, incident);
+        needsReset = false;
+      } else if (reconnecting && refreshHistories) {
+        // If the refresh fails, the next attempt must rebuild authoritative state.
+        needsReset = true;
+        await refreshHistories();
+        signal.throwIfAborted();
+        needsReset = false;
+      }
+      const response = await fetch("/api/v1/incidents/" + incident + "/events", {
+        signal,
+        headers: { "Last-Event-ID": cursor },
+        cache: "no-store",
+        credentials: "same-origin",
+      });
       if (signal.aborted) return;
+      await check(response);
       status("Live");
       await readFrames(
         response,
@@ -76,19 +113,22 @@ export async function follow(
             onEvent(item);
             cursor = item.id;
             delay = 500;
+            resets = 0;
           }
         },
         signal,
       );
     } catch (e) {
       if (signal.aborted || (e instanceof HttpError && e.status === 401)) return;
-      if (e instanceof HttpError && [409, 410, 422].includes(e.status)) {
-        status("Replay unavailable · reload incident");
-        return;
-      }
+      if (
+        e instanceof InvalidTimeline ||
+        (e instanceof HttpError && [409, 410, 422].includes(e.status))
+      )
+        needsReset = true;
     }
     if (signal.aborted) return;
-    status("Disconnected · reconnecting");
+    reconnecting = true;
+    status(needsReset ? "Timeline stale · resetting" : "Disconnected · reconnecting");
     await new Promise<void>((resolve) => {
       const finish = () => {
         clearTimeout(timer);

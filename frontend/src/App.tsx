@@ -164,6 +164,14 @@ function Overview({ open, csrf }: { open: (id: string) => void; csrf: string }) 
       </div>
       <section className="panel">
         <h2>Incident queue</h2>
+        {counts && (
+          <p>
+            Recoveries by persisted state ·{" "}
+            {Object.entries(counts.recoveries_by_state)
+              .map(([state, count]) => state.replaceAll("_", " ") + " " + count)
+              .join(" · ")}
+          </p>
+        )}
         {!counts && !error && <p role="status">Loading workspace…</p>}
         {counts && !rows.length && (
           <p>No incidents yet. Create an incident to investigate a symptom.</p>
@@ -237,12 +245,27 @@ export function App() {
     [error, setError] = useState("");
   const [route, setRoute] = useState(location.pathname);
   useEffect(() => {
+    if (!operator) return;
+    const timer = window.setTimeout(
+      () => setOperator(null),
+      Math.max(0, operator.expires_at * 1000 - Date.now()),
+    );
+    return () => window.clearTimeout(timer);
+  }, [operator]);
+  useEffect(() => {
     const controller = new AbortController();
     const expired = () => {
         setOperator(null);
       },
       pop = () => setRoute(location.pathname);
     window.addEventListener("operator-expired", expired);
+    const deadline = (event: Event) => {
+      const expires = (event as CustomEvent<number>).detail;
+      setOperator((old) =>
+        old && expires > old.expires_at ? { ...old, expires_at: expires } : old,
+      );
+    };
+    window.addEventListener("operator-deadline", deadline);
     window.addEventListener("popstate", pop);
     api("/session", session, { signal: controller.signal })
       .then(setOperator)
@@ -256,6 +279,7 @@ export function App() {
     return () => {
       controller.abort();
       window.removeEventListener("operator-expired", expired);
+      window.removeEventListener("operator-deadline", deadline);
       window.removeEventListener("popstate", pop);
     };
   }, []);
@@ -302,6 +326,7 @@ export function App() {
         <div className="identity">
           <span className="eyebrow">Signed in</span>
           <strong>{operator.operator}</strong>
+          <small>Session expires {stamp(operator.expires_at)}</small>
           <button
             className="secondary"
             onClick={async () => {

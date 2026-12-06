@@ -108,6 +108,10 @@ Use the [learning syllabus](docs/LEARNING_NOTES.md) and [interview questions](do
 
 The dashboard pairs one browser with a local operator and follows committed incident events. Approvals use the same M4 decision, signature and receipt path as the CLI. The open incident and its recovery outcome appear separately. [Live overview](docs/dashboard/overview.png) · [Operator confirmation](docs/dashboard/approval.png)
 
+The overview counts recoveries by their stored state. Open the incident to check whether a pending revision is still eligible for approval. The dashboard closes an expired confirmation and disables decisions while recovery history is stale. If the event cursor becomes invalid, it reloads the latest 200 events and the current histories before resuming. After three unsuccessful resets, reopen the incident.
+
+A saved report includes the operator, decision attribution, the full committed timeline through its cutoff, target receipts and independent verification results. An applied repair can still have an unresolved outcome. Older reports identify unavailable history explicitly. The session deadline shown in the workspace uses the earlier of the idle and absolute deadlines.
+
 Use Python 3.11.9 and the official Node **24.23.0** LTS distribution with bundled npm **11.21.3**. On Windows, download the x64 ZIP, check its SHA-256 against the release SHASUMS, extract it into a dedicated directory and prepend that directory to the current shell's PATH. Check `node --version` and `npm --version` before continuing. This also works alongside a system-wide Node installation. [Official release archive](https://nodejs.org/en/download/archive/v24.23.0)
 
 ```powershell

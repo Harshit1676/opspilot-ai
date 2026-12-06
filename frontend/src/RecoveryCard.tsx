@@ -17,15 +17,31 @@ export function RecoveryCard({
   );
   const [message, setMessage] = useState(""),
     [busy, setBusy] = useState(false);
+  const [expiredRevision, setExpiredRevision] = useState<string | null>(null);
+  const expired =
+    item.state === "awaiting_approval" &&
+    (expiredRevision === item.digest || Date.now() >= item.expires_at * 1000);
+  useEffect(() => {
+    if (item.state !== "awaiting_approval") return;
+    const timer = window.setTimeout(
+      () => {
+        setExpiredRevision(item.digest);
+        setFrozen(null);
+      },
+      Math.max(0, item.expires_at * 1000 - Date.now()),
+    );
+    return () => window.clearTimeout(timer);
+  }, [item.digest, item.expires_at, item.state]);
   useEffect(() => {
     setFrozen(null);
   }, [item.digest, item.revision, item.state]);
   const current =
     frozen?.item.digest === item.digest &&
     frozen?.item.revision === item.revision &&
-    item.state === "awaiting_approval";
+    item.state === "awaiting_approval" &&
+    !expired;
   async function decide() {
-    if (!frozen || !current || busy || stale) return;
+    if (!frozen || !current || busy || stale || Date.now() >= frozen.item.expires_at * 1000) return;
     const locked = frozen.item;
     setBusy(true);
     setFrozen(null);
@@ -64,6 +80,7 @@ export function RecoveryCard({
         Revision {item.revision} · {item.service_id}
       </p>
       {item.earlier_record && <p>Earlier record · predates the timeline</p>}
+      {expired && <p role="status">Decision window expired at {stamp(item.expires_at)}.</p>}
       {item.decision && (
         <p>
           {item.decision.decision} · {item.decision.operator_id} · {stamp(item.decision.decided)}
@@ -95,12 +112,15 @@ export function RecoveryCard({
       </details>
       {item.state === "awaiting_approval" && !current && (
         <div className="actions">
-          <button disabled={busy || stale} onClick={() => setFrozen({ item, decision: "approve" })}>
+          <button
+            disabled={busy || stale || expired}
+            onClick={() => setFrozen({ item, decision: "approve" })}
+          >
             Review approval
           </button>
           <button
             className="secondary"
-            disabled={busy || stale}
+            disabled={busy || stale || expired}
             onClick={() => setFrozen({ item, decision: "deny" })}
           >
             Review denial

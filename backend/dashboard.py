@@ -75,12 +75,29 @@ def page(
 
 
 @router.get("/dashboard")
-def summary(request: Request) -> dict[str, int]:
+def summary(request: Request) -> dict:
     with snapshot(request) as db:
-        return {
+        counts = {
             name: db.execute(f"SELECT count(*) FROM {name}").fetchone()[0]
             for name in ("incidents", "runs", "recoveries", "incident_reports")
         }
+        states = dict.fromkeys(
+            (
+                "awaiting_approval",
+                "ready",
+                "dispatch_reserved",
+                "verifying",
+                "resolved",
+                "unresolved",
+                "uncertain",
+                "failed",
+            ),
+            0,
+        )
+        states.update(
+            db.execute("SELECT state,count(*) FROM recoveries GROUP BY state")
+        )
+        return {**counts, "recoveries_by_state": states}
 
 
 @router.get("/incidents")
@@ -177,6 +194,21 @@ def recoveries(
         return result
 
 
+EVENT_COLUMNS = (
+    "SELECT seq,kind,resource,at,recovery_event FROM incident_events WHERE incident=?"
+)
+
+
+def event_record(scope: str, row: sqlite3.Row) -> dict:
+    return {
+        "id": f"{scope}.{row[0]}",
+        "kind": row[1],
+        "resource": row[2],
+        "at": row[3],
+        "recovery_event": str(row[4]) if row[4] is not None else None,
+    }
+
+
 def batch(
     db: sqlite3.Connection, incident: UUID, cursor: str | None, limit: int
 ) -> dict:
@@ -203,20 +235,27 @@ def batch(
     ):
         raise ApiError(410, "unavailable_cursor", "Timeline position is unavailable.")
     items = [
-        {
-            "id": f"{scope}.{r[0]}",
-            "kind": r[1],
-            "resource": r[2],
-            "at": r[3],
-            "recovery_event": str(r[4]) if r[4] is not None else None,
-        }
+        event_record(scope, r)
         for r in db.execute(
-            """SELECT seq,kind,resource,at,recovery_event FROM incident_events
-                 WHERE incident=? AND seq>? ORDER BY seq LIMIT ?""",
+            EVENT_COLUMNS + " AND seq>? ORDER BY seq LIMIT ?",
             (scope, after, limit),
         )
     ]
     return {"items": items, "high_water": f"{scope}.{last or 0}"}
+
+
+@router.get(RESOURCE + "/timeline/snapshot")
+def timeline_snapshot(incident_id: UUID, request: Request) -> dict:
+    """Replace a browser's visible window and cursor from one read transaction."""
+    iid = str(incident_id)
+    with snapshot(request, incident_id) as db:
+        rows = db.execute(
+            EVENT_COLUMNS + " ORDER BY seq DESC LIMIT 200", (iid,)
+        ).fetchall()
+        return {
+            "items": [event_record(iid, row) for row in reversed(rows)],
+            "high_water": f"{iid}.{rows[0][0] if rows else 0}",
+        }
 
 
 @router.get(RESOURCE + "/timeline")
@@ -280,6 +319,18 @@ class Save(BaseModel):
     request_id: UUID
 
 
+def decode_report(payload: str) -> dict:
+    record = json.loads(payload)
+    if "snapshot_format" not in record:
+        record.update(
+            snapshot_format=1,
+            saved_by=None,
+            timeline=None,
+            missing_history="This format did not record timeline rows or the saving operator.",
+        )
+    return record
+
+
 @router.post(RESOURCE + "/reports", status_code=201)
 def save(incident_id: UUID, body: Save, request: Request) -> dict:
     iid = str(incident_id)
@@ -289,12 +340,17 @@ def save(incident_id: UUID, body: Save, request: Request) -> dict:
             (iid, str(body.request_id)),
         ).fetchone()
         if prior:
-            return json.loads(prior[0])
+            return decode_report(prior[0])
         version = db.execute(
             "SELECT coalesce(max(version),0)+1 FROM incident_reports WHERE incident=?",
             (iid,),
         ).fetchone()[0]
+        cutoff = db.execute(
+            "SELECT coalesce(max(seq),0) FROM incident_events WHERE incident=?", (iid,)
+        ).fetchone()[0]
         report = {
+            "snapshot_format": 2,
+            "saved_by": request.app.state.settings.operator or "local-bearer-operator",
             "version": version,
             "created": time.time(),
             "incident": dict(
@@ -302,10 +358,19 @@ def save(incident_id: UUID, body: Save, request: Request) -> dict:
                     "SELECT * FROM incidents WHERE incident_id=?", (iid,)
                 ).fetchone()
             ),
-            "cutoff": batch(db, incident_id, None, 1)["high_water"],
+            "cutoff": f"{iid}.{cutoff}",
             "legacy_coverage": "Available persisted records included. Missing pre-timeline timestamps are null.",
         }
         size = 0
+        report["timeline"] = []
+        for row in db.execute(
+            EVENT_COLUMNS + " AND seq<=? ORDER BY seq", (iid, cutoff)
+        ):
+            event = event_record(iid, row)
+            size += len(json.dumps(event, separators=(",", ":")).encode())
+            if size > MAX_REPORT:
+                raise ApiError(413, "report_too_large", "Snapshot exceeds one MiB.")
+            report["timeline"].append(event)
         for key, query, render in (
             ("investigations", RUNS, lambda row: run_detail(db, row)),
             (
@@ -359,4 +424,4 @@ def report(incident_id: UUID, version: int, request: Request) -> dict:
         ).fetchone()
         if not row:
             raise ApiError(404, "report_not_found", "Report does not exist.")
-        return json.loads(row[0])
+        return decode_report(row[0])

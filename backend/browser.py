@@ -134,8 +134,17 @@ class Login(BaseModel):
     code: str = Field(min_length=1, max_length=128, strict=True)
 
 
+def effective_expiry(db: sqlite3.Connection, key: str) -> float:
+    row = db.execute(
+        "SELECT min(touched+900,expires) FROM browser_sessions WHERE digest=?", (key,)
+    ).fetchone()
+    if row is None:
+        raise unauthorized()
+    return row[0]
+
+
 @router.post(SESSION)
-def login(body: Login, request: Request, response: Response) -> dict[str, str]:
+def login(body: Login, request: Request, response: Response) -> dict:
     browser = request.app.state.browser
     sid, csrf = browser.consume(body.code)
     response.set_cookie(
@@ -147,12 +156,21 @@ def login(body: Login, request: Request, response: Response) -> dict[str, str]:
         httponly=True,
         samesite="strict",
     )
-    return {"operator": browser.settings.operator, "csrf": csrf}
+    with connection(browser.settings.db_path) as db:
+        return {
+            "operator": browser.settings.operator,
+            "csrf": csrf,
+            "expires_at": effective_expiry(db, digest(sid)),
+        }
 
 
 @router.get(SESSION)
-def inspect(request: Request) -> dict[str, str]:
-    return {"operator": request.app.state.settings.operator, "csrf": request.state.csrf}
+def inspect(request: Request) -> dict:
+    return {
+        "operator": request.app.state.settings.operator,
+        "csrf": request.state.csrf,
+        "expires_at": request.state.expires_at,
+    }
 
 
 @router.delete(SESSION, status_code=204)
