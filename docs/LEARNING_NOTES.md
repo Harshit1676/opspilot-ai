@@ -58,3 +58,15 @@ Use each exercise to prepare a short explanation or sketch during its milestone.
 ## Reflection after each milestone
 
 Record the scenario, the design choice you can now explain, one unexpected observation, the check that supports it and one remaining question. Distinguish measured results from proposed targets.
+
+## M5 walkthrough
+
+1. Follow a pairing code from the local terminal through `Browser.consume`. The browser holds a host-only HttpOnly cookie. React holds only the CSRF token in memory. Compare the credentials a browser sends automatically with the deliberate Origin and CSRF checks.
+2. Trace the decision request into `RecoveryStore.decide`. Draw the two orders in which logout and approval can acquire the SQLite writer lock. Explain which order creates an intent.
+3. Start an investigation with the timeline visible. Match an evidence UUID in a live event to the cited evidence on screen. A committed event can arrive before the long-running POST returns.
+4. In `stream.ts`, trace duplicate, contiguous and skipped IDs. Abort an obsolete stream on navigation. A cursor string remains exact above JavaScript's safe integer limit.
+5. Compare an immutable report with the live incident after another decision. Investigate how a request UUID makes a repeated save safe and how a read-only snapshot preserves earlier uncertainty.
+6. Compare the test layers. Pytest controls competing database writes, Vitest checks protocol decoding, React Testing Library drives operator controls, and Playwright runs Chromium against the built application. The live harness uses the real isolated Compose services and independently queries the target's effects and receipts.
+7. Open the first saved report after an investigation and restart. Compare its event IDs with the live timeline. Explain how the SQLite writer lock fixes the cutoff and why a legacy null timeline has a different meaning from an empty saved list. [Report tests](../tests/test_dashboard.py)
+8. Trace a rejected cursor through the snapshot read, history refresh and first resumed event. Identify the reads cancelled by navigation and the point where approval becomes available again. [Browser protocol tests](../frontend/src/operator.test.tsx)
+9. Compare an applied receipt with an unavailable verification probe in the same report. Identify which claim each record supports. Then compare the proposal expiry with the browser session deadline and locate the independent server checks for each.

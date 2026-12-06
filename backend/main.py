@@ -1,11 +1,17 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
+from uuid import UUID
 
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException
+from starlette.responses import FileResponse
+from starlette.staticfiles import StaticFiles
 
 from .api import router
+from .browser import Browser, router as session_router
+from .dashboard import router as dashboard_router
 from .recovery_api import router as recovery_router
 from .recovery_executor import Recovery
 from .auth import protect_incidents
@@ -30,6 +36,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(title="OpsPilot AI", lifespan=lifespan)
     app.state.settings = settings
+    app.state.browser = Browser(settings)
+    app.state.stream_count = 0
     app.state.repository = repo
     app.state.investigator = Investigator(DiagnosticClient())
     app.middleware("http")(protect_incidents)
@@ -40,4 +48,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.recovery = Recovery.configured(settings)
     app.include_router(router)
     app.include_router(recovery_router)
+    app.include_router(session_router)
+    app.include_router(dashboard_router)
+    dist = Path(__file__).resolve().parents[1] / "frontend" / "dist"
+    if app.state.browser.enabled and (dist / "index.html").is_file():
+        app.mount("/assets", StaticFiles(directory=dist / "assets"), name="assets")
+
+        @app.get("/", include_in_schema=False)
+        def dashboard_index() -> FileResponse:
+            return FileResponse(dist / "index.html", headers={"Cache-Control": "no-store"})
+
+        @app.get("/incidents/{incident_id}", include_in_schema=False)
+        def incident_page(incident_id: UUID) -> FileResponse:
+            return dashboard_index()
     return app

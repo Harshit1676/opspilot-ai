@@ -20,3 +20,7 @@ Each row is a separate scope. Present the diff, demonstration, actual validation
 - Define how execution budgets account for approval pauses and restart. Verify that resuming the same run preserves consumed steps and enforces the chosen deadline policy.
 
 Automated tests and documentation accompany each functional slice. M6 consolidates evaluation across the entire incident lifecycle.
+
+### M5 independent review gate
+
+Review browser pairing and the logout/approval ordering in the SQLite writer, run the real-browser replay and restart workflow, and compare approved, denied and unverified Compose outcomes with target counts. Review the production screenshots and the recorded demonstrations in the [development log](DEVELOPMENT_LOG.md#m5-operator-dashboard). The M5 implementation awaits independent source review.

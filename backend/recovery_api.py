@@ -1,6 +1,7 @@
 """Operator-facing recovery resources; incident authentication middleware covers this prefix."""
 
 from typing import Literal
+from sqlite3 import Connection
 from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Request, Response
@@ -65,7 +66,12 @@ async def decide(
 ) -> dict:
     recovery = service(request)
     pid = str(proposal_id)
-    recovery.store.decide(incident_id, pid, body.revision, body.digest, body.decision, recovery.operator)
+    session = request.state.session
+    def guard(db: Connection, operator: str) -> str:
+        return request.app.state.browser.validate(db, session, operator)
+
+    recovery.store.decide(incident_id, pid, body.revision, body.digest, body.decision, recovery.operator,
+                          guard if session else None)
     snapshot = recovery.store.snapshot(incident_id, pid)
     if body.decision == "approve" and snapshot["state"] in ("ready", "dispatch_reserved", "verifying"):
         response.status_code = 202

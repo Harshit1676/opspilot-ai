@@ -1,6 +1,8 @@
 # OpsPilot AI
 
-OpsPilot AI is a planned college demo of a software incident investigation. A student reports a failing demo service, follows the investigator's evidence, and decides whether to authorize a specific repair. A fresh health check determines the outcome.
+OpsPilot AI is a local incident investigation demo. An operator reports a failing synthetic service, follows the investigator's evidence and decides whether to authorize a specific repair. A target receipt records the effect. A fresh health check determines the recovery outcome.
+
+**Milestone 5 adds the operator dashboard.** Pair a browser, follow evidence as it arrives, review the exact recovery proposal and reopen a saved report after restart. [Dashboard setup](#m5--operator-dashboard)
 
 **Milestone 3 investigates a reported incident using health and recent synthetic events.** The local operator starts each run explicitly. A supported diagnosis cites its observations and event IDs. Insufficient evidence produces an unresolved result for operator review. [Investigation walkthrough](docs/LEARNING_NOTES.md#m3-investigation-walkthrough)
 
@@ -101,3 +103,32 @@ Malformed JSON syntax and invalid JSON byte encoding on incident creation return
 4. [Roadmap](docs/ROADMAP.md) divides implementation into independently reviewable slices.
 
 Use the [learning syllabus](docs/LEARNING_NOTES.md) and [interview questions](docs/INTERVIEW_QUESTIONS.md) to prepare a walkthrough. The [development log](docs/DEVELOPMENT_LOG.md) records completed work. Contributors should read the [development rules](AGENTS.md) and [license notice](LICENSE).
+
+## M5 · Operator dashboard
+
+The dashboard pairs one browser with a local operator and follows committed incident events. Approvals use the same M4 decision, signature and receipt path as the CLI. The open incident and its recovery outcome appear separately. [Live overview](docs/dashboard/overview.png) · [Operator confirmation](docs/dashboard/approval.png)
+
+The overview counts recoveries by their stored state. Open the incident to check whether a pending revision is still eligible for approval. The dashboard closes an expired confirmation and disables decisions while recovery history is stale. If the event cursor becomes invalid, it reloads the latest 200 events and the current histories before resuming. After three unsuccessful resets, reopen the incident.
+
+A saved report includes the operator, decision attribution, the full committed timeline through its cutoff, target receipts and independent verification results. An applied repair can still have an unresolved outcome. Older reports identify unavailable history explicitly. The session deadline shown in the workspace uses the earlier of the idle and absolute deadlines.
+
+Use Python 3.11.9 and the official Node **24.23.0** LTS distribution with bundled npm **11.21.3**. On Windows, download the x64 ZIP, check its SHA-256 against the release SHASUMS, extract it into a dedicated directory and prepend that directory to the current shell's PATH. Check `node --version` and `npm --version` before continuing. This also works alongside a system-wide Node installation. [Official release archive](https://nodejs.org/en/download/archive/v24.23.0)
+
+```powershell
+Push-Location frontend
+npm.cmd ci
+npm.cmd run typecheck
+npm.cmd test
+npm.cmd run build
+Pop-Location
+$env:OPSPILOT_BROWSER_MODE = 'loopback'
+$env:OPSPILOT_ORIGIN = 'http://127.0.0.1:8000'
+$env:OPSPILOT_OPERATOR_ID = 'demo-operator'
+.\.venv\Scripts\python.exe -m uvicorn backend.main:create_app --factory --host 127.0.0.1 --port 8000
+```
+
+From another trusted terminal with the same browser settings, working directory and database path, run `python -m backend.browser` using the project interpreter. Open the configured origin and enter the displayed single-use code. The server must have initialized the database first. Keep the terminal and control database private. Set up the M4 recovery stack and its private runtime configuration to enable repair. Browser pairing by itself also supports incident tracking when recovery is disabled.
+
+For Vite development, set the backend's expected origin to `http://127.0.0.1:5173` and restart it. From `frontend`, run `npm run dev`. Open port 5173. The proxy forwards the original Host and Origin to the loopback API on port 8000. For HTTPS use `OPSPILOT_BROWSER_MODE=https`, an exact HTTPS origin and a trusted TLS terminator preserving its Host. Use a single API worker. The built app serves JavaScript and styles from its own origin.
+
+For browser integration verification, first build the frontend and run `npx --no-install playwright install chromium` in `frontend`. From the repository root, set `$env:PYTHONPATH=(Get-Location).Path` and run `.\.venv\Scripts\python.exe tests/dashboard_browser.py`. Add `--compose` for the live demonstrations using free loopback ports 8001 and 8002. The harness generates credentials and removes only its uniquely named demo projects and disposable volumes. [Review evidence](docs/DEVELOPMENT_LOG.md#m5-operator-dashboard)
