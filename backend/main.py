@@ -20,6 +20,7 @@ from .errors import handle_api_error, handle_http, handle_internal, handle_valid
 from .repository import IncidentRepository
 from .investigator import Investigator
 from .mcp_client import DiagnosticClient
+from .ollama import Ollama
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -39,7 +40,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.browser = Browser(settings)
     app.state.stream_count = 0
     app.state.repository = repo
-    app.state.investigator = Investigator(DiagnosticClient())
+    app.state.local_adapter = Ollama(settings.local_model)
+    app.state.investigator = Investigator(DiagnosticClient(), model=app.state.local_adapter)
     app.middleware("http")(protect_incidents)
     app.add_exception_handler(ApiError, handle_api_error)
     app.add_exception_handler(RequestValidationError, handle_validation)

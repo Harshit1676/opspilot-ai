@@ -124,3 +124,22 @@ Local verification passed 169 backend tests, 28 frontend tests and two offline C
 | Stop diagnostics after repair | `eb9624cc-9ec3-417b-905d-72f7de9398ed` | 17 | Applied receipt, two unavailable probes, unresolved | 1 / 1 |
 
 All six live workflow and restart steps passed. Each incident stayed open, delivered evidence while the investigation was pending, resumed SSE from sequence 3 and reopened report version 1 with its original single event and saver. Target counts came directly from each isolated target database. After cleanup, Docker label queries returned zero containers, networks, volumes and images for all three demo projects.
+
+## M6A local diagnostic decisions · December 7, 2026
+
+M5 PR #6 merged at `cc3bb6f2aa62e992fda1110b15826255fa145e7b`. Its approved baseline was 169 backend, 28 frontend and two offline Chromium tests. [M5 main CI](https://github.com/Harshit1676/opspilot-ai/actions/runs/47678823721)
+
+M6A adds explicit per-run local model selection, a fixed loopback adapter with a pinned digest, a durable decision record and a generation reservation. Investigation history and newly saved reports attribute decisions separately from MCP evidence. The deterministic default, M2 health route and M4 recovery authority retain their contracts. The v4 upgrade and repeated startup tests preserved existing report bytes, left historical decision metadata absent, passed SQLite foreign-key checks and retained an interrupted generation reservation.
+
+| Mock decision trace | Observed outcome |
+| --- | --- |
+| Healthy → stop | One read, unresolved with `healthy_at_probe` |
+| Healthy → recent events | Two reads, unresolved with `healthy_at_probe` |
+| Unhealthy → recent database-fault event | Two reads, supported with cited `synthetic_database_unreachable` evidence |
+| Unhealthy → stop | One read, unresolved with `insufficient_evidence` |
+| Recent events first / health twice | Invalid order with zero reads / duplicate rejected after one committed read |
+| Slow second decision | Clipped to the remaining run deadline, first observation retained, second local generation blocked |
+
+On Windows, 209 backend, 31 frontend and two offline Chromium tests passed. These include all six preregistered benchmark fixtures exercised with mocked model responses. TypeScript, the production build, pip check, Ruff and diff whitespace checks passed. Vite reported the two existing third-party Zod annotation warnings. The project dependency manifests and Compose configuration were unchanged.
+
+Environment inspection found Python 3.11.9, no installed Ollama executable or running daemon, about 3.23 GiB free RAM, 35.5 GiB free on C: and 129 GiB on D:. Registry metadata supplied the pinned manifest and chat template. Installation, weight download and real inference were deferred for separate approval. CPU placement, disconnect behavior, memory pressure, real latency and model quality are unmeasured. The [acceptance protocol](LEARNING_NOTES.md#m6a-local-acceptance-protocol) lists the measurements and pass criteria.

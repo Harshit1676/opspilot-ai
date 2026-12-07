@@ -2,6 +2,8 @@ from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request
+from pydantic import BaseModel, ConfigDict
+import asyncio
 
 from .errors import ApiError
 from .repository import IncidentRepository
@@ -9,6 +11,8 @@ from .schemas import Incident, IncidentCreate
 from .service import create_incident
 from .observations import Observation
 from .runs import Run
+from .decisions import AdapterFailure
+from .decision_store import blocked
 
 router = APIRouter()
 
@@ -61,10 +65,36 @@ def read_run(incident_id: str, run_id: UUID, repo: Repo) -> Observation:
     return observation
 
 
+class InvestigationOptions(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    decision_mode: Literal["deterministic", "llm"] = "deterministic"
+
+
+@router.get("/api/v1/local-model")
+async def model_status(request: Request, repo: Repo) -> dict:
+    adapter = request.app.state.local_adapter
+    status = "available"
+    try:
+        if blocked(repo.path):
+            raise AdapterFailure("generation_unconfirmed")
+        async with asyncio.timeout(2):
+            await adapter.ready()
+    except AdapterFailure as exc:
+        status = exc.category
+    except TimeoutError:
+        status = "ollama_unavailable"
+    return {"model": adapter.model, "status": status}
+
+
 @router.post("/api/v1/incidents/{incident_id}/investigations", status_code=201)
-async def start_investigation(incident_id: str, request: Request, repo: Repo) -> Run:
+async def start_investigation(incident_id: str, request: Request, repo: Repo,
+                              options: InvestigationOptions = InvestigationOptions()) -> Run:
     incident = retrieve(incident_id, repo)
-    return await request.app.state.investigator.investigate(incident.incident_id, incident.service_id, repo)
+    local = options.decision_mode == "llm"
+    if local and not request.app.state.settings.local_model:
+        raise ApiError(409, "local_mode_disabled", "Local model mode is disabled.")
+    return await request.app.state.investigator.investigate(incident.incident_id, incident.service_id, repo,
+                                                           local=local, symptom=incident.symptom if local else "")
 
 
 @router.get("/api/v1/incidents/{incident_id}/investigations")

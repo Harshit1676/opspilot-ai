@@ -11,6 +11,7 @@ class Settings:
     services: frozenset[str] = frozenset({"order-service"})
     browser_mode: str = "off"
     operator: str = ""
+    local_model: bool = False
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -21,4 +22,6 @@ class Settings:
             origin=os.environ.get("OPSPILOT_ORIGIN", "http://127.0.0.1:8000"),
             browser_mode=os.environ.get("OPSPILOT_BROWSER_MODE", "off"),
             operator=os.environ.get("OPSPILOT_OPERATOR_ID", ""),
+            local_model=(os.environ.get("OPSPILOT_LOCAL_MODEL") == "1"
+                         and os.environ.get("OLLAMA_NO_CLOUD") == "1"),
         )

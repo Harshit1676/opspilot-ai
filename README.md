@@ -2,6 +2,8 @@
 
 OpsPilot AI is a local incident investigation demo. An operator reports a failing synthetic service, follows the investigator's evidence and decides whether to authorize a specific repair. A target receipt records the effect. A fresh health check determines the recovery outcome.
 
+**Milestone 6A adds optional local model selection for diagnostic reads.** The offline path is the default. Hardware acceptance for the pinned Qwen3 model is pending. [Local model setup and limits](#m6a-local-model-investigations)
+
 **Milestone 5 adds the operator dashboard.** Pair a browser, follow evidence as it arrives, review the exact recovery proposal and reopen a saved report after restart. [Dashboard setup](#m5--operator-dashboard)
 
 **Milestone 3 investigates a reported incident using health and recent synthetic events.** The local operator starts each run explicitly. A supported diagnosis cites its observations and event IDs. Insufficient evidence produces an unresolved result for operator review. [Investigation walkthrough](docs/LEARNING_NOTES.md#m3-investigation-walkthrough)
@@ -132,3 +134,15 @@ From another trusted terminal with the same browser settings, working directory 
 For Vite development, set the backend's expected origin to `http://127.0.0.1:5173` and restart it. From `frontend`, run `npm run dev`. Open port 5173. The proxy forwards the original Host and Origin to the loopback API on port 8000. For HTTPS use `OPSPILOT_BROWSER_MODE=https`, an exact HTTPS origin and a trusted TLS terminator preserving its Host. Use a single API worker. The built app serves JavaScript and styles from its own origin.
 
 For browser integration verification, first build the frontend and run `npx --no-install playwright install chromium` in `frontend`. From the repository root, set `$env:PYTHONPATH=(Get-Location).Path` and run `.\.venv\Scripts\python.exe tests/dashboard_browser.py`. Add `--compose` for the live demonstrations using free loopback ports 8001 and 8002. The harness generates credentials and removes only its uniquely named demo projects and disposable volumes. [Review evidence](docs/DEVELOPMENT_LOG.md#m5-operator-dashboard)
+
+## M6A local model investigations
+
+Deterministic investigations work with the existing installation. An authenticated operator can select **Local model — Qwen3 4B** for one investigation when the host administrator enables it. The dashboard checks availability on selection and resets to deterministic on submission. A failed model decision ends the run with its recorded evidence. Open the investigation or save a new report to inspect decisions, diagnostic evidence and the final conclusion separately.
+
+The reviewed model is `qwen3:4b-instruct-2507-q4_K_M`, manifest SHA-256 `0edcdef34593eac1aa2be9c7d06c432dcf81945adca5eca2f27662c18f168ba0`. The Windows installer requires at least 4 GB for the installation and the model download is approximately 2.5 GB. Leave additional RAM and disk headroom for the OS, runtime and paging. Installation, the weight download and real inference require separate approval. [Official Windows installation](https://docs.ollama.com/windows) · [Ollama model](https://ollama.com/library/qwen3:4b-instruct-2507-q4_K_M) · [Qwen model card and Apache-2.0 license](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507)
+
+For an authorized local acceptance run, use one dedicated Ollama daemon on the Windows host. Set `OLLAMA_HOST=127.0.0.1:11434`, `OLLAMA_NO_CLOUD=1` and `OLLAMA_NUM_PARALLEL=1` **before starting that daemon**. Verify its startup configuration and loopback listener. Keep its model store under the local operator's control. In the single FastAPI worker's environment set `OPSPILOT_LOCAL_MODEL=1` and `OLLAMA_NO_CLOUD=1`. The API verifies the exact installed tag and digest on every decision. Its own environment cannot attest to another process's configuration. Keep Compose networking as configured. [Ollama local-only settings](https://docs.ollama.com/faq)
+
+A timeout, cancellation or crash can leave the dedicated generation slot reserved across restart. Inspect the recorded run. Start the API once if necessary to reconcile an interrupted run, then stop it. Quit the daemon, confirm its runner processes have exited and confirm port 11434 is closed. Only then use the project interpreter with `-m backend.reset_local_generation --database <control-db> --confirm-api-daemon-and-runners-stopped` before restarting. This releases a reservation while retaining the audit record. The operator owns this availability trade-off.
+
+The offline suite uses HTTP fixtures. The separate six-scenario acceptance protocol covers CPU placement, speed, memory, paging and cancellation on the actual laptop. Local inference incurs ₹0 in model API charges. Electricity, disk and CPU time are separate costs. [Acceptance protocol](docs/LEARNING_NOTES.md#m6a-local-acceptance-protocol)

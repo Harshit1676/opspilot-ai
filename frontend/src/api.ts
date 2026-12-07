@@ -87,6 +87,28 @@ const evidence = z.object({
   result: z.object({ outcome: diagnosticOutcome }).passthrough(),
 });
 export const run = z.object({
+  decision_metadata: z
+    .object({
+      mode: z.enum(["llm", "deterministic"]),
+      provider: z.string().nullable(),
+      model: z.string().nullable(),
+      digest: z.string().nullable(),
+      adapter_version: z.string(),
+      decisions: z.array(
+        z.object({
+          ordinal: z.int(),
+          disposition: z.enum(["pending", "accepted", "rejected", "interrupted"]),
+          action: z.enum(["stop", "get_recent_events", "get_service_health"]).nullable(),
+          failure: z.string().nullable(),
+          latency_ms: z.int().nullable(),
+          prompt_tokens: z.int().nullable(),
+          generated_tokens: z.int().nullable(),
+          load_ns: z.int().nullable(),
+          generation_ns: z.int().nullable(),
+        }),
+      ),
+    })
+    .nullish(),
   run_id: z.uuid(),
   status: z.enum(["running", "completed", "failed", "interrupted"]),
   started_at: z.number().nullable().optional(),

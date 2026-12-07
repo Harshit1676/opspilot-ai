@@ -45,6 +45,41 @@ afterEach(() => {
   vi.useRealTimers();
 });
 describe("API and stream contracts", () => {
+  it("shows local decision attribution and measured tokens separately from evidence", () => {
+    const investigation = run.parse({
+      run_id: id,
+      status: "completed",
+      evidence: [],
+      conclusion: null,
+      decision_metadata: {
+        mode: "llm",
+        provider: "ollama",
+        model: "demo-model",
+        digest: "a".repeat(64),
+        adapter_version: "local-decision-v1",
+        decisions: [
+          {
+            ordinal: 1,
+            disposition: "accepted",
+            action: "stop",
+            failure: null,
+            latency_ms: 45,
+            prompt_tokens: 92,
+            generated_tokens: 12,
+            load_ns: null,
+            generation_ns: null,
+          },
+        ],
+      },
+    });
+    render(<Evidence item={investigation} />);
+    fireEvent.click(screen.getByText(/Local inference — no API charge/));
+    expect(screen.getByText(/demo-model/)).toBeTruthy();
+    expect(
+      screen.getByText(/stop · accepted · 45 ms · input tokens 92 · generated tokens 12/),
+    ).toBeTruthy();
+    expect(screen.queryByText(/observed/)).toBeNull();
+  });
   it.each([409, 410, 422])(
     "replaces an invalid cursor on %s and accepts the next event",
     async (status) => {
@@ -325,6 +360,48 @@ describe("operator controls", () => {
     expect(link.getAttribute("href")).toBe("#e-" + eid);
     expect(document.getElementById("e-" + eid)).toBeTruthy();
   });
+  it.each(["available", "digest_mismatch"])(
+    "requires explicit local selection and checks %s",
+    async (status) => {
+      const bodies: unknown[] = [];
+      const fetcher = vi.fn(async (url: string, options?: RequestInit) => {
+        if (url.endsWith("/local-model")) return json({ model: "fixture", status });
+        if (url.endsWith("/investigations")) {
+          bodies.push(JSON.parse(String(options?.body)));
+          return json({ run_id: id, status: "completed", evidence: [], conclusion: null });
+        }
+        if (url.endsWith("/timeline/snapshot")) return json({ items: [], high_water: id + ".0" });
+        if (url.endsWith("/events")) return new Promise<Response>(() => {});
+        if (url.endsWith(id))
+          return json({
+            incident_id: id,
+            title: "Synthetic order",
+            symptom: "slow",
+            service_id: "order-service",
+            status: "open",
+            created_at: "t",
+            updated_at: "t",
+          });
+        return json({ items: [], next_cursor: null });
+      });
+      vi.stubGlobal("fetch", fetcher);
+      render(<IncidentDetail id={id} csrf="test" />);
+      const menu = (await screen.findByLabelText("Investigation mode")) as HTMLSelectElement;
+      expect(menu.value).toBe("deterministic");
+      expect(fetcher.mock.calls.some(([url]) => url.endsWith("/local-model"))).toBe(false);
+      fireEvent.change(menu, { target: { value: "llm" } });
+      await screen.findByText("Local model · " + status.replaceAll("_", " "));
+      const button = screen.getByRole("button", {
+        name: "Start investigation",
+      }) as HTMLButtonElement;
+      expect(button.disabled).toBe(status !== "available");
+      fireEvent.click(button);
+      if (status === "available") {
+        await waitFor(() => expect(bodies).toEqual([{ decision_mode: "llm" }]));
+        expect(menu.value).toBe("deterministic");
+      } else expect(bodies).toHaveLength(0);
+    },
+  );
   it("requires a fresh confirmation when a revision changes", () => {
     const { rerender } = render(<RecoveryCard item={base} csrf="csrf" refresh={vi.fn()} />);
     fireEvent.click(screen.getByText("Review approval"));

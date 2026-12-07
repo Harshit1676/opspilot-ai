@@ -257,6 +257,9 @@ def test_populated_v3_and_repeat_init(tmp_path: Path) -> None:
         ).fetchall():
             db.execute(f"DROP TRIGGER {name}")
         for n in (
+            "local_generation",
+            "investigation_decisions",
+            "investigation_modes",
             "browser_pairings",
             "browser_sessions",
             "incident_events",
@@ -272,7 +275,7 @@ def test_populated_v3_and_repeat_init(tmp_path: Path) -> None:
     for _ in range(2):
         IncidentRepository(old).initialize()
         with connection(old) as db:
-            assert db.execute("PRAGMA user_version").fetchone()[0] == 4
+            assert db.execute("PRAGMA user_version").fetchone()[0] == 5
             assert not db.execute("PRAGMA foreign_key_check").fetchall()
             assert not db.execute("SELECT * FROM incident_events").fetchall()
             assert before == {

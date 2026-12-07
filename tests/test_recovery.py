@@ -803,7 +803,7 @@ def test_migration_from_populated_v2_is_additive(rig: Rig, tmp_path: Path) -> No
         IncidentRepository(path).initialize()
         with connection(path) as db:
             assert db.execute("PRAGMA foreign_keys").fetchone() == (1,)
-            assert db.execute("PRAGMA user_version").fetchone() == (4,)
+            assert db.execute("PRAGMA user_version").fetchone() == (5,)
             assert db.execute("PRAGMA foreign_key_check").fetchall() == []
             assert [db.execute(f"SELECT * FROM {n}").fetchall() for n in names] == before
     assert rig.counts() == (0, 0)

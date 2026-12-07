@@ -114,6 +114,8 @@ def incidents(request: Request, cursor: str | None = None, limit: Limit = 25) ->
 
 
 def run_detail(db: sqlite3.Connection, row: dict) -> dict:
+    from .decision_store import metadata
+    row["decision_metadata"] = metadata(db, row["run_id"])
     row["conclusion"] = json.loads(row["conclusion"]) if row["conclusion"] else None
     row["evidence"] = [
         json.loads(r[0])

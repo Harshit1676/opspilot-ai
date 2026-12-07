@@ -7,6 +7,8 @@ from uuid import UUID, uuid4
 from .observations import Observation
 from .runs import Conclusion, Evidence, Run
 from .schemas import Incident
+from .decisions import DecisionAdapter
+from . import decision_store
 
 
 @contextmanager
@@ -27,7 +29,7 @@ class IncidentRepository:
         with connection(self.path) as db, db:
             db.execute("BEGIN IMMEDIATE")
             version = db.execute("PRAGMA user_version").fetchone()[0]
-            if version not in (0, 1, 2, 3, 4):
+            if version not in (0, 1, 2, 3, 4, 5):
                 raise RuntimeError("Unsupported incident database schema version")
             if version == 0:
                 db.execute("""
@@ -79,6 +81,10 @@ class IncidentRepository:
                 from .dashboard_schema import migrate as migrate_dashboard
                 migrate_dashboard(db)
                 db.execute("PRAGMA user_version = 4")
+            if version < 5:
+                decision_store.migrate(db)
+                db.execute("PRAGMA user_version = 5")
+            decision_store.reconcile(db)
             # Startup owns the database exclusively under the single-worker policy.
             for (run_id,) in db.execute("SELECT run_id FROM runs WHERE status='running'").fetchall():
                 ids = [r[0] for r in db.execute("SELECT evidence_id FROM evidence WHERE run_id=? ORDER BY rowid", (run_id,))]
@@ -86,10 +92,11 @@ class IncidentRepository:
                 db.execute("UPDATE runs SET status='interrupted', conclusion=? WHERE run_id=?",
                            (conclusion.model_dump_json(), run_id))
 
-    def start_run(self, incident_id: UUID, service_id: str) -> UUID:
+    def start_run(self, incident_id: UUID, service_id: str, adapter: DecisionAdapter | None = None) -> UUID:
         run_id = uuid4()
         with connection(self.path) as db, db:
             db.execute("INSERT INTO runs VALUES (?,?,?,'running',NULL)", (str(run_id), str(incident_id), service_id))
+            decision_store.start(db, run_id, adapter)
         return run_id
 
     def append_evidence(self, run_id: UUID, item: Evidence) -> None:
@@ -124,6 +131,7 @@ class IncidentRepository:
             if row is None:
                 return None
             data = dict(row)
+            data["decision_metadata"] = decision_store.metadata(db, str(run_id))
             if data["conclusion"]:
                 data["conclusion"] = Conclusion.model_validate_json(data["conclusion"])
             items = db.execute("SELECT payload FROM evidence WHERE run_id=? ORDER BY rowid", (str(run_id),))

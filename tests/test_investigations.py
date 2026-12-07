@@ -124,9 +124,9 @@ async def test_missing_contradictory_or_stale_events(codes: list[str], age: int)
     now = datetime.now(UTC)
     events = [Event(service_id=SERVICE, event_id=f"evt-{i}", code=code, observed_at=now-timedelta(seconds=age))
               for i,code in enumerate(codes)]
-    items = [Evidence(tool=TOOL, arguments={}, result=ProbeResult(outcome="observed", health=Health(
+    items = [Evidence(tool=TOOL, arguments={"service_id":SERVICE}, result=ProbeResult(outcome="observed", health=Health(
                  service_id=SERVICE,status="unhealthy",observed_at=now))),
-             Evidence(tool=EVENTS, arguments={}, result=ProbeResult(outcome="observed", events=RecentEvents(
+             Evidence(tool=EVENTS, arguments={"service_id":SERVICE,"limit":4}, result=ProbeResult(outcome="observed", events=RecentEvents(
                  service_id=SERVICE, events=events)))]
     assert conclude(items).outcome == "unresolved"
 

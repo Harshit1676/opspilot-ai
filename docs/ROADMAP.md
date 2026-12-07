@@ -10,7 +10,8 @@ Each row is a separate scope. Present the diff, demonstration, actual validation
 | 3 · Investigation | Add recent-event reads, evidence-dependent tool selection, cited diagnosis and insufficient-evidence handoff | Vary the observation and demonstrate different next decisions. With insufficient evidence, close the run as unresolved, give the operator the reason and evidence, and start a new run only on follow-up (complete F2, F3, F5). |
 | 4 · Controlled recovery | Durable operator approval, isolated recovery tool, receipts and verification | Exercise denial, expiry, changed proposals, duplicate dispatch, restart and failed verification. Apply the recovery review gates below (F6–F8). |
 | 5 · Operator experience | React/TypeScript dashboard, replayable SSE and saved report | Review browser session authentication and CSRF before integration. Define stable SSE event identity and ordering per incident. Replay overlapping events on reconnect and verify client deduplication. Reopen the report with evidence and approval attribution (F9–F10). |
-| 6 · Evaluation | Versioned scenarios, repeatable evaluation and proposed GitHub Actions workflow | Run offline cases locally and summarize measured outcomes. External CI execution needs separate authorization (F11). |
+| 6A · Local model decisions | Optional Ollama adapter, bounded decision records and offline regression coverage | Review source and offline results. Separately approve installation, the pinned model and a measured six-scenario CPU benchmark including cancellation. |
+| 6B · Evaluation | Versioned scenarios and repeatable end-to-end evaluation | Summarize measured results across the incident lifecycle (F11). Requires separate scope approval. |
 
 ### M4 recovery review gates
 
@@ -23,4 +24,4 @@ Automated tests and documentation accompany each functional slice. M6 consolidat
 
 ### M5 independent review gate
 
-Review browser pairing and the logout/approval ordering in the SQLite writer, run the real-browser replay and restart workflow, and compare approved, denied and unverified Compose outcomes with target counts. Review the production screenshots and the recorded demonstrations in the [development log](DEVELOPMENT_LOG.md#m5-operator-dashboard). The M5 implementation awaits independent source review.
+Independent review approved M5, including browser pairing, logout/approval ordering, replay, restart and target effect counts. The [development log](DEVELOPMENT_LOG.md#m5-operator-dashboard) records the demonstrations and correction results.
