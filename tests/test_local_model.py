@@ -18,6 +18,7 @@ from backend.main import create_app
 from backend.mcp_client import DiagnosticClient
 from backend.ollama import DIGEST, MODEL, ROOT, Ollama, request_body
 from backend.repository import IncidentRepository, connection
+from backend.runs import Evidence
 from backend.reset_local_generation import release_after_shutdown
 from backend.schemas import IncidentCreate
 from backend.service import create_incident
@@ -278,6 +279,28 @@ def test_all_prompt_variants_fit_pinned_template() -> None:
                 }
 
 
+async def test_healthy_payload_distinguishes_symptom_without_forcing_choice() -> None:
+    observation = await acceptance.Fixture("healthy").invoke(
+        HEALTH["tool"], HEALTH["arguments"]
+    )
+    evidence = [
+        Evidence(tool=HEALTH["tool"], arguments=HEALTH["arguments"], result=observation)
+    ]
+    bodies = [
+        json.loads(request_body(project(acceptance.CASES[case][0], evidence)))
+        for case in ("healthy", "intermittent")
+    ]
+    plain, intermittent = [
+        json.loads(body["messages"][1]["content"]) for body in bodies
+    ]
+    assert plain["symptom_category"] == "unspecified"
+    assert intermittent == {**plain, "symptom_category": "intermittent_timeout"}
+    assert plain["allowed"] == ["get_recent_events", "stop"]
+    assert plain["health"] == "healthy" and plain["freshness"] == "fresh"
+    assert bodies[0]["messages"][0] == bodies[1]["messages"][0]
+    assert bodies[0]["format"] == bodies[1]["format"]
+
+
 @pytest.mark.parametrize("case", ["cancel", "timeout", "late"])
 async def test_uncertain_generation_blocks_restart(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, case: str
@@ -380,6 +403,7 @@ async def test_terminal_metrics(valid: bool) -> None:
         if request.url.path == "/api/tags":
             return wire({"models": [{"name": MODEL, "digest": DIGEST}]})
         response = envelope(STOP if valid else {"tool": "other", "arguments": {}})
+        response["prompt_eval_cached_count"] = 120
         response.update(
             prompt_eval_count=121, eval_count=18, load_duration=1234, eval_duration=5678
         )
@@ -400,6 +424,28 @@ async def test_terminal_metrics(valid: bool) -> None:
     ) == (121, 18, 1234, 5678)
 
 
+@pytest.mark.parametrize("cached", [True, -1, 11, "4", None])
+async def test_invalid_ollama_cached_token_count(cached: object) -> None:
+    def handle(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/api/tags":
+            return wire({"models": [{"name": MODEL, "digest": DIGEST}]})
+        response = envelope(STOP)
+        response.update(prompt_eval_count=10, prompt_eval_cached_count=cached)
+        return wire(response)
+
+    with pytest.raises(AdapterFailure, match="invalid_model_response"):
+        await Ollama(True, httpx.MockTransport(handle)).decide(PAYLOAD)
+
+
+@pytest.mark.parametrize("tool", ["get_service_health", "get_recent_events"])
+def test_decoder_offers_current_read_and_stop(tool: str) -> None:
+    payload = PAYLOAD.model_copy(update={"allowed": (tool, "stop")})
+    schema = json.loads(request_body(payload))["format"]
+    variants = schema["properties"]["decision"]["anyOf"]
+    definitions = [schema["$defs"][v["$ref"].split("/")[-1]] for v in variants]
+    assert {d["properties"]["tool"]["const"] for d in definitions} == {tool, "stop"}
+
+
 def test_slot_release_requires_shutdown_and_finished_run(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -418,6 +464,14 @@ def test_slot_release_requires_shutdown_and_finished_run(
     with pytest.raises(RuntimeError, match="accepts connections"):
         release_after_shutdown(repo.path)
 
+    def unconfirmed(*args, **kwargs) -> None:
+        raise TimeoutError
+
+    monkeypatch.setattr("socket.create_connection", unconfirmed)
+    with pytest.raises(TimeoutError):
+        release_after_shutdown(repo.path)
+    assert decision_store.blocked(repo.path)
+
     def stopped(*args, **kwargs) -> None:
         raise ConnectionRefusedError
 
@@ -433,14 +487,14 @@ def test_slot_release_requires_shutdown_and_finished_run(
     )
 
 
-@pytest.mark.parametrize("case", list(acceptance.CASES))
+@pytest.mark.parametrize("case", list(acceptance.ALL_CASES))
 async def test_benchmark_scoring_without_inference(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     case: str,
     capsys: pytest.CaptureFixture,
 ) -> None:
-    expected = acceptance.CASES[case][3]
+    expected = acceptance.ALL_CASES[case][3]
     peer = Peer([HEALTH, STOP if expected == "stop" else EVENTS])
 
     def handle(request: httpx.Request) -> httpx.Response:

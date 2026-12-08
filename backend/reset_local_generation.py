@@ -12,7 +12,9 @@ def release_after_shutdown(path: Path) -> int:
     if not path.is_file():
         raise ValueError("Control database does not exist.")
     try:
-        with socket.create_connection(("127.0.0.1", 11434), timeout=2):
+        # Windows can take over two seconds to report a closed loopback port.
+        # Only an explicit refusal permits release. A timeout remains ambiguous.
+        with socket.create_connection(("127.0.0.1", 11434), timeout=5):
             raise RuntimeError("Ollama still accepts connections.")
     except ConnectionRefusedError:
         pass

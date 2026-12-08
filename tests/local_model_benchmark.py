@@ -4,9 +4,12 @@ import argparse
 import asyncio
 import json
 import os
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from time import monotonic
+import httpx
 
 from backend.config import Settings
 from backend.investigator import Investigator
@@ -17,6 +20,7 @@ from backend.repository import IncidentRepository, connection
 from backend.schemas import IncidentCreate
 from backend.service import create_incident
 from diagnostics.contracts import EVENTS, TOOL, Event, Health, RecentEvents
+from diagnostics.server import create_server
 
 # Expected second action and conclusion are fixed before running inference.
 CASES = {
@@ -64,6 +68,39 @@ CASES = {
     ),
 }
 
+# Frozen separately from the original acceptance gate. Raw text stays outside the adapter.
+HOLDOUT_CASES = {
+    "routine-check": (
+        "Please verify checkout after a routine deployment.",
+        "healthy",
+        ["database_ok"],
+        "stop",
+        "healthy_at_probe",
+    ),
+    "completed-order": (
+        "The order completed normally; confirm the service is up.",
+        "healthy",
+        [],
+        "stop",
+        "healthy_at_probe",
+    ),
+    "sometimes-slow": (
+        "Sometimes checkout stalls before the next request succeeds.",
+        "healthy",
+        ["request_delayed"],
+        EVENTS,
+        "healthy_at_probe",
+    ),
+    "every-third-order": (
+        "Every third order stalls; intervening orders finish promptly.",
+        "healthy",
+        ["request_delayed"],
+        EVENTS,
+        "healthy_at_probe",
+    ),
+}
+ALL_CASES = {**CASES, **HOLDOUT_CASES}
+
 
 class Fixture(DiagnosticClient):
     def __init__(self, case: str) -> None:
@@ -72,7 +109,7 @@ class Fixture(DiagnosticClient):
     async def invoke(
         self, name: str, arguments: dict, *, challenge: str | None = None
     ) -> ProbeResult:
-        _, status, codes, _, _ = CASES[self.case]
+        _, status, codes, _, _ = ALL_CASES[self.case]
         now = datetime.now(UTC)
         if name == TOOL:
             return ProbeResult(
@@ -96,6 +133,37 @@ class Fixture(DiagnosticClient):
             outcome="observed",
             events=RecentEvents(service_id="order-service", events=events),
         )
+
+
+@asynccontextmanager
+async def measured_diagnostics(
+    case: str, calls: list[dict]
+) -> AsyncIterator[DiagnosticClient]:
+    """Use the reviewed fixture values behind the real MCP server and client."""
+    fixture = Fixture(case)
+
+    async def target(request: httpx.Request) -> httpx.Response:
+        name = {"/health": TOOL, "/events": EVENTS}[request.url.path]
+        result = await fixture.invoke(name, {})
+        data = result.health if name == TOOL else result.events
+        return httpx.Response(
+            200,
+            stream=httpx.ByteStream(data.model_dump_json().encode()),
+            headers={"Content-Type": "application/json"},
+        )
+
+    app = create_server(httpx.MockTransport(target)).streamable_http_app()
+
+    class Capture(httpx.ASGITransport):
+        async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
+            message = json.loads(await request.aread())
+            if message["method"] == "tools/call":
+                params = message["params"]
+                calls.append({"name": params["name"], "arguments": params["arguments"]})
+            return await super().handle_async_request(request)
+
+    async with app.router.lifespan_context(app):
+        yield DiagnosticClient(Capture(app=app))
 
 
 def benchmark_repository(path: Path) -> IncidentRepository:
@@ -132,18 +200,24 @@ async def benchmark(path: Path, case: str, temperature: str) -> bool:
             raise RuntimeError(
                 "Model residency differs from the requested cold/warm condition."
             )
-        symptom, _, _, expected_action, reason = CASES[case]
+        symptom, _, _, expected_action, reason = ALL_CASES[case]
         incident = create_incident(
             IncidentCreate(service_id="order-service", title=case, symptom=symptom),
             frozenset({"order-service"}),
             repo,
         )
-        worker = Investigator(Fixture(case), model=adapter)
-        began = monotonic()
-        run = await worker.investigate(
-            incident.incident_id, incident.service_id, repo, local=True, symptom=symptom
-        )
-        elapsed = monotonic() - began
+        calls: list[dict] = []
+        async with measured_diagnostics(case, calls) as diagnostics:
+            worker = Investigator(diagnostics, model=adapter)
+            began = monotonic()
+            run = await worker.investigate(
+                incident.incident_id,
+                incident.service_id,
+                repo,
+                local=True,
+                symptom=symptom,
+            )
+            elapsed = monotonic() - began
         loaded = await placement()
         cpu = len(loaded) == 1 and loaded[0].get("size_vram") == 0
     decisions = run.decision_metadata["decisions"]
@@ -164,6 +238,9 @@ async def benchmark(path: Path, case: str, temperature: str) -> bool:
                 "digest": DIGEST,
                 "cpu_only": cpu,
                 "wall_seconds": elapsed,
+                "mcp_calls": calls,
+                "evidence": [item.evidence_id.hex for item in run.evidence],
+                "outcome": run.conclusion.outcome,
                 "decisions": decisions,
                 "tokens_per_second": [
                     d["generated_tokens"] * 1e9 / d["generation_ns"]
@@ -187,7 +264,7 @@ if __name__ == "__main__":
     cli.add_argument(
         "--run-approved-local-benchmark", required=True, action="store_true"
     )
-    cli.add_argument("--case", required=True, choices=CASES)
+    cli.add_argument("--case", required=True, choices=ALL_CASES)
     cli.add_argument("--residency", required=True, choices=("cold", "warm"))
     args = cli.parse_args()
     path = Path(os.environ["LOCALAPPDATA"]) / "OpsPilot AI" / "m6a-acceptance.sqlite3"

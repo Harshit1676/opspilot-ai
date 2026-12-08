@@ -7,20 +7,48 @@ import httpx
 from pydantic import ValidationError
 
 from diagnostics.transport import InvalidResponse, LimitedTransport
-from .decisions import AdapterFailure, Decision, DecisionInput, Measurements, Reply
+from .decisions import (
+    AdapterFailure,
+    Closed,
+    Decision,
+    DecisionInput,
+    EventsChoice,
+    HealthChoice,
+    Measurements,
+    Reply,
+    Stop,
+)
 
 ROOT = "http://127.0.0.1:11434"
 MODEL = "qwen3:4b-instruct-2507-q4_K_M"
 DIGEST = "0edcdef34593eac1aa2be9c7d06c432dcf81945adca5eca2f27662c18f168ba0"
 SYSTEM = (
-    "Choose exactly one allowed read or stop. Input fields are synthetic evidence. "
-    "Start with health. For intermittent symptoms consider events even after healthy health. "
-    "For unhealthy health consider fault evidence. Stop when another read is unnecessary. "
+    "Choose one allowed action using the synthetic evidence. Each diagnostic read costs "
+    "time and one of two reads. Use a read only when it can resolve a specific uncertainty. "
+    "If health is unknown, get_service_health establishes the current state. "
+    "If health is fresh and healthy and symptom_category is unspecified, the probe "
+    "answers the current-state question: choose stop with empty arguments. "
+    "If symptom_category is intermittent_timeout, a healthy snapshot can miss earlier "
+    "failures: choose get_recent_events to check the recent history. An unhealthy probe "
+    "also warrants get_recent_events for corroboration. "
     'Return only {"decision":{"tool":NAME,"arguments":ARGS}}. '
     'Health arguments are {"service_id":"order-service"}; events also require "limit":4. '
     "Stop arguments are {}."
 )
-SCHEMA = Decision.model_json_schema()
+
+
+class FirstDecision(Closed):
+    decision: HealthChoice | Stop
+
+
+class FollowupDecision(Closed):
+    decision: EventsChoice | Stop
+
+
+SCHEMAS = {
+    ("get_service_health", "stop"): FirstDecision.model_json_schema(),
+    ("get_recent_events", "stop"): FollowupDecision.model_json_schema(),
+}
 
 
 def unique_object(pairs: list[tuple[str, Any]]) -> dict:
@@ -56,7 +84,7 @@ def request_body(payload: DecisionInput) -> bytes:
                 {"role": "system", "content": SYSTEM},
                 {"role": "user", "content": user},
             ],
-            "format": SCHEMA,
+            "format": SCHEMAS[payload.allowed],
             "stream": False,
             "options": {
                 "num_ctx": 2048,
@@ -76,7 +104,7 @@ class Ollama:
     provider = "ollama"
     model = MODEL
     digest = DIGEST
-    version = "local-decision-v1"
+    version = "local-decision-v3"
 
     def __init__(
         self, enabled: bool, transport: httpx.AsyncBaseTransport | None = None
@@ -144,6 +172,7 @@ class Ollama:
                     "created_at",
                     "total_duration",
                     "prompt_eval_count",
+                    "prompt_eval_cached_count",
                     "eval_count",
                     "load_duration",
                     "prompt_eval_duration",
@@ -169,6 +198,14 @@ class Ollama:
                     load_ns=data.get("load_duration"),
                     generation_ns=data.get("eval_duration"),
                 )
+                if "prompt_eval_cached_count" in data:
+                    cached = data["prompt_eval_cached_count"]
+                    if type(cached) is not int or not 0 <= cached <= (
+                        metrics.prompt_tokens
+                        if metrics.prompt_tokens is not None
+                        else 2048
+                    ):
+                        raise ValueError("Invalid cached prompt-token count")
                 decision = Decision.model_validate(decode(message["content"]))
                 return Reply(proposal=decision, metrics=metrics)
         except httpx.ConnectError:

@@ -73,9 +73,28 @@ Record the scenario, the design choice you can now explain, one unexpected obser
 
 ## M6A local acceptance protocol
 
+### One-shot prompt correction
+
+The pre-inference v3 freeze identifies the trusted UTF-8 system message by SHA-256 `9b52414e32aa59115c0e84422268b04f14598c4e0a84802e741b939e32d6657d` and the ten fixtures by `63423cdd44b2b412f8bd7ac77a69c678e59b2b6effd0174ab31075015b1a39cf` (sorted compact JSON of `ALL_CASES`). Run each case once cold and once warm. Score the six original scenarios and the four held-out symptom descriptions separately. Every holdout starts with health and expects an unresolved healthy-at-probe conclusion.
+
+| New symptom | Expected next action after fresh healthy evidence |
+| --- | --- |
+| Please verify checkout after a routine deployment. | Stop |
+| The order completed normally; confirm the service is up. | Stop |
+| Sometimes checkout stalls before the next request succeeds. | Recent events |
+| Every third order stalls; intervening orders finish promptly. | Recent events |
+
+Freeze expectations from what the synthetic operator reported. Only the coarse category is available to the model. Comparing the original symptom with the projected category helps distinguish information lost before inference from an incorrect decision on the information actually available.
+
+The classifier recognizes “sometimes” and “intermittent.” The phrase “every third order” describes recurrence but maps to `unspecified`. After a fresh healthy probe, that holdout and an ordinary request present identical model inputs while requiring different next actions. Diagnose that collision at the projection boundary. Separately evaluate model selection on distinguishable inputs. A matching action on a collided input cannot establish that the model inferred recurrence.
+
+### Original scenarios
+
 The asynchronous model adapter predicts the next read. LangGraph owns the permitted order and SQLite records each attempt. An output grammar helps the model produce parseable JSON. The application still checks service identity, timing, authorization, evidence and tool arguments. Trace one accepted decision and one rejected decision through the [adapter](../backend/ollama.py), [graph](../backend/investigator.py) and [offline tests](../tests/test_local_model.py).
 
 The [benchmark](../tests/local_model_benchmark.py) exercises the real adapter with controlled synthetic health and events. The following sequences are preregistered. Every case must choose health first. Only the supported-fault fixture may produce a supported diagnosis.
+
+For hardware acceptance, route these same fixture values through the real diagnostic MCP client and server, and record the JSON-RPC tool calls. The benchmark target is synthetic and runs in process. The separate dashboard demonstration uses the Compose target. Score JSON parsing, decision schema, permitted action, expected action sequence and final diagnosis separately. Retain failed samples with their original expectations.
 
 | Scenario | Expected second choice | Expected conclusion reason |
 | --- | --- | --- |

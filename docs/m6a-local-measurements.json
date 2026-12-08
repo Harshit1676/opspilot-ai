@@ -1,0 +1,1586 @@
+{
+  "model": "qwen3:4b-instruct-2507-q4_K_M",
+  "manifest_sha256": "0edcdef34593eac1aa2be9c7d06c432dcf81945adca5eca2f27662c18f168ba0",
+  "ollama": "0.40.21",
+  "baseline_commit": "0d620105d2a265eaad7e75a79c46cfd4a354d3b7",
+  "revision_scope": "reviewed_v1 used the baseline application. corrected_v2 used local, uncommitted adapter corrections and the same preregistered scenarios.",
+  "context_tokens": 2048,
+  "output_limit": 128,
+  "conditions": "AC, Balanced, Windows CPU. Cold means model unloaded, OS file cache retained. MCP client/server in process with synthetic read-only HTTP fixtures.",
+  "reviewed_v1": [
+    {
+      "scenario": "healthy",
+      "residency": "cold",
+      "start_utc": "2026-12-07T18:18:49.401185+00:00",
+      "end_to_end_s": 9.813,
+      "cpu_only": true,
+      "decisions": [
+        {
+          "ordinal": 1,
+          "disposition": "rejected",
+          "action": null,
+          "failure": "invalid_model_response",
+          "latency_ms": 9781,
+          "prompt_tokens": null,
+          "generated_tokens": null,
+          "load_ns": null,
+          "generation_ns": null
+        }
+      ],
+      "native_replies": [
+        {
+          "json": true,
+          "schema": true,
+          "terminal": true,
+          "tool": "get_recent_events"
+        }
+      ],
+      "mcp_calls": [],
+      "evidence_ids": [],
+      "conclusion": "invalid_model_response",
+      "outcome": "unresolved",
+      "action_sequence_correct": false,
+      "diagnosis_correct": false,
+      "passed": false,
+      "tokens_per_second": [
+        null
+      ],
+      "memory_samples": 9,
+      "min_available_mib": 4184.0,
+      "peak_system_used_gib": 11.607,
+      "peak_daemon_and_runner_working_set_mib": null,
+      "peak_pages_input_per_s": 185469.4,
+      "peak_pages_output_per_s": 0.0
+    },
+    {
+      "scenario": "healthy",
+      "residency": "warm",
+      "start_utc": "2026-12-07T18:18:59.600953+00:00",
+      "end_to_end_s": 2.953,
+      "cpu_only": true,
+      "decisions": [
+        {
+          "ordinal": 1,
+          "disposition": "rejected",
+          "action": null,
+          "failure": "invalid_model_response",
+          "latency_ms": 2921,
+          "prompt_tokens": null,
+          "generated_tokens": null,
+          "load_ns": null,
+          "generation_ns": null
+        }
+      ],
+      "native_replies": [
+        {
+          "json": true,
+          "schema": true,
+          "terminal": true,
+          "tool": "get_recent_events"
+        }
+      ],
+      "mcp_calls": [],
+      "evidence_ids": [],
+      "conclusion": "invalid_model_response",
+      "outcome": "unresolved",
+      "action_sequence_correct": false,
+      "diagnosis_correct": false,
+      "passed": false,
+      "tokens_per_second": [
+        null
+      ],
+      "memory_samples": 4,
+      "min_available_mib": 4192.0,
+      "peak_system_used_gib": 11.599,
+      "peak_daemon_and_runner_working_set_mib": null,
+      "peak_pages_input_per_s": 4096.2,
+      "peak_pages_output_per_s": 0.0
+    },
+    {
+      "scenario": "intermittent",
+      "residency": "cold",
+      "start_utc": "2026-12-07T18:19:03.282964+00:00",
+      "end_to_end_s": 8.485,
+      "cpu_only": true,
+      "decisions": [
+        {
+          "ordinal": 1,
+          "disposition": "rejected",
+          "action": null,
+          "failure": "invalid_model_response",
+          "latency_ms": 8453,
+          "prompt_tokens": null,
+          "generated_tokens": null,
+          "load_ns": null,
+          "generation_ns": null
+        }
+      ],
+      "native_replies": [
+        {
+          "json": true,
+          "schema": true,
+          "terminal": true,
+          "tool": "get_recent_events"
+        }
+      ],
+      "mcp_calls": [],
+      "evidence_ids": [],
+      "conclusion": "invalid_model_response",
+      "outcome": "unresolved",
+      "action_sequence_correct": false,
+      "diagnosis_correct": false,
+      "passed": false,
+      "tokens_per_second": [
+        null
+      ],
+      "memory_samples": 8,
+      "min_available_mib": 4172.0,
+      "peak_system_used_gib": 11.619,
+      "peak_daemon_and_runner_working_set_mib": null,
+      "peak_pages_input_per_s": 2276.6,
+      "peak_pages_output_per_s": 0.0
+    },
+    {
+      "scenario": "intermittent",
+      "residency": "warm",
+      "start_utc": "2026-12-07T18:19:12.149331+00:00",
+      "end_to_end_s": 2.844,
+      "cpu_only": true,
+      "decisions": [
+        {
+          "ordinal": 1,
+          "disposition": "rejected",
+          "action": null,
+          "failure": "invalid_model_response",
+          "latency_ms": 2812,
+          "prompt_tokens": null,
+          "generated_tokens": null,
+          "load_ns": null,
+          "generation_ns": null
+        }
+      ],
+      "native_replies": [
+        {
+          "json": true,
+          "schema": true,
+          "terminal": true,
+          "tool": "get_recent_events"
+        }
+      ],
+      "mcp_calls": [],
+      "evidence_ids": [],
+      "conclusion": "invalid_model_response",
+      "outcome": "unresolved",
+      "action_sequence_correct": false,
+      "diagnosis_correct": false,
+      "passed": false,
+      "tokens_per_second": [
+        null
+      ],
+      "memory_samples": 3,
+      "min_available_mib": 4179.0,
+      "peak_system_used_gib": 11.612,
+      "peak_daemon_and_runner_working_set_mib": null,
+      "peak_pages_input_per_s": 1072.7,
+      "peak_pages_output_per_s": 0.0
+    },
+    {
+      "scenario": "supported-fault",
+      "residency": "cold",
+      "start_utc": "2026-12-07T18:19:15.658855+00:00",
+      "end_to_end_s": 8.25,
+      "cpu_only": true,
+      "decisions": [
+        {
+          "ordinal": 1,
+          "disposition": "rejected",
+          "action": null,
+          "failure": "invalid_model_response",
+          "latency_ms": 8234,
+          "prompt_tokens": null,
+          "generated_tokens": null,
+          "load_ns": null,
+          "generation_ns": null
+        }
+      ],
+      "native_replies": [
+        {
+          "json": true,
+          "schema": true,
+          "terminal": true,
+          "tool": "get_recent_events"
+        }
+      ],
+      "mcp_calls": [],
+      "evidence_ids": [],
+      "conclusion": "invalid_model_response",
+      "outcome": "unresolved",
+      "action_sequence_correct": false,
+      "diagnosis_correct": false,
+      "passed": false,
+      "tokens_per_second": [
+        null
+      ],
+      "memory_samples": 8,
+      "min_available_mib": 4221.0,
+      "peak_system_used_gib": 11.571,
+      "peak_daemon_and_runner_working_set_mib": null,
+      "peak_pages_input_per_s": 2098.0,
+      "peak_pages_output_per_s": 0.0
+    },
+    {
+      "scenario": "supported-fault",
+      "residency": "warm",
+      "start_utc": "2026-12-07T18:19:24.314089+00:00",
+      "end_to_end_s": 2.922,
+      "cpu_only": true,
+      "decisions": [
+        {
+          "ordinal": 1,
+          "disposition": "rejected",
+          "action": null,
+          "failure": "invalid_model_response",
+          "latency_ms": 2875,
+          "prompt_tokens": null,
+          "generated_tokens": null,
+          "load_ns": null,
+          "generation_ns": null
+        }
+      ],
+      "native_replies": [
+        {
+          "json": true,
+          "schema": true,
+          "terminal": true,
+          "tool": "get_recent_events"
+        }
+      ],
+      "mcp_calls": [],
+      "evidence_ids": [],
+      "conclusion": "invalid_model_response",
+      "outcome": "unresolved",
+      "action_sequence_correct": false,
+      "diagnosis_correct": false,
+      "passed": false,
+      "tokens_per_second": [
+        null
+      ],
+      "memory_samples": 4,
+      "min_available_mib": 4197.0,
+      "peak_system_used_gib": 11.594,
+      "peak_daemon_and_runner_working_set_mib": 2785.84,
+      "peak_pages_input_per_s": 1548.6,
+      "peak_pages_output_per_s": 0.0
+    },
+    {
+      "scenario": "contradictory",
+      "residency": "cold",
+      "start_utc": "2026-12-07T18:19:28.005773+00:00",
+      "end_to_end_s": 9.421,
+      "cpu_only": true,
+      "decisions": [
+        {
+          "ordinal": 1,
+          "disposition": "rejected",
+          "action": null,
+          "failure": "invalid_model_response",
+          "latency_ms": 9389,
+          "prompt_tokens": null,
+          "generated_tokens": null,
+          "load_ns": null,
+          "generation_ns": null
+        }
+      ],
+      "native_replies": [
+        {
+          "json": true,
+          "schema": true,
+          "terminal": true,
+          "tool": "get_recent_events"
+        }
+      ],
+      "mcp_calls": [],
+      "evidence_ids": [],
+      "conclusion": "invalid_model_response",
+      "outcome": "unresolved",
+      "action_sequence_correct": false,
+      "diagnosis_correct": false,
+      "passed": false,
+      "tokens_per_second": [
+        null
+      ],
+      "memory_samples": 9,
+      "min_available_mib": 3715.0,
+      "peak_system_used_gib": 12.065,
+      "peak_daemon_and_runner_working_set_mib": 2786.69,
+      "peak_pages_input_per_s": 4499.9,
+      "peak_pages_output_per_s": 0.0
+    },
+    {
+      "scenario": "contradictory",
+      "residency": "warm",
+      "start_utc": "2026-12-07T18:19:37.866742+00:00",
+      "end_to_end_s": 2.688,
+      "cpu_only": true,
+      "decisions": [
+        {
+          "ordinal": 1,
+          "disposition": "rejected",
+          "action": null,
+          "failure": "invalid_model_response",
+          "latency_ms": 2656,
+          "prompt_tokens": null,
+          "generated_tokens": null,
+          "load_ns": null,
+          "generation_ns": null
+        }
+      ],
+      "native_replies": [
+        {
+          "json": true,
+          "schema": true,
+          "terminal": true,
+          "tool": "get_recent_events"
+        }
+      ],
+      "mcp_calls": [],
+      "evidence_ids": [],
+      "conclusion": "invalid_model_response",
+      "outcome": "unresolved",
+      "action_sequence_correct": false,
+      "diagnosis_correct": false,
+      "passed": false,
+      "tokens_per_second": [
+        null
+      ],
+      "memory_samples": 3,
+      "min_available_mib": 3718.0,
+      "peak_system_used_gib": 12.062,
+      "peak_daemon_and_runner_working_set_mib": 2798.04,
+      "peak_pages_input_per_s": 17.4,
+      "peak_pages_output_per_s": 0.0
+    },
+    {
+      "scenario": "stale",
+      "residency": "cold",
+      "start_utc": "2026-12-07T18:19:41.268658+00:00",
+      "end_to_end_s": 8.047,
+      "cpu_only": true,
+      "decisions": [
+        {
+          "ordinal": 1,
+          "disposition": "rejected",
+          "action": null,
+          "failure": "invalid_model_response",
+          "latency_ms": 8000,
+          "prompt_tokens": null,
+          "generated_tokens": null,
+          "load_ns": null,
+          "generation_ns": null
+        }
+      ],
+      "native_replies": [
+        {
+          "json": true,
+          "schema": true,
+          "terminal": true,
+          "tool": "get_recent_events"
+        }
+      ],
+      "mcp_calls": [],
+      "evidence_ids": [],
+      "conclusion": "invalid_model_response",
+      "outcome": "unresolved",
+      "action_sequence_correct": false,
+      "diagnosis_correct": false,
+      "passed": false,
+      "tokens_per_second": [
+        null
+      ],
+      "memory_samples": 8,
+      "min_available_mib": 3853.0,
+      "peak_system_used_gib": 11.93,
+      "peak_daemon_and_runner_working_set_mib": 2787.59,
+      "peak_pages_input_per_s": 81.3,
+      "peak_pages_output_per_s": 4119.4
+    },
+    {
+      "scenario": "stale",
+      "residency": "warm",
+      "start_utc": "2026-12-07T18:19:49.787217+00:00",
+      "end_to_end_s": 2.765,
+      "cpu_only": true,
+      "decisions": [
+        {
+          "ordinal": 1,
+          "disposition": "rejected",
+          "action": null,
+          "failure": "invalid_model_response",
+          "latency_ms": 2718,
+          "prompt_tokens": null,
+          "generated_tokens": null,
+          "load_ns": null,
+          "generation_ns": null
+        }
+      ],
+      "native_replies": [
+        {
+          "json": true,
+          "schema": true,
+          "terminal": true,
+          "tool": "get_recent_events"
+        }
+      ],
+      "mcp_calls": [],
+      "evidence_ids": [],
+      "conclusion": "invalid_model_response",
+      "outcome": "unresolved",
+      "action_sequence_correct": false,
+      "diagnosis_correct": false,
+      "passed": false,
+      "tokens_per_second": [
+        null
+      ],
+      "memory_samples": 3,
+      "min_available_mib": 3905.0,
+      "peak_system_used_gib": 11.879,
+      "peak_daemon_and_runner_working_set_mib": 2795.87,
+      "peak_pages_input_per_s": 8.6,
+      "peak_pages_output_per_s": 0.0
+    },
+    {
+      "scenario": "insufficient",
+      "residency": "cold",
+      "start_utc": "2026-12-07T18:19:53.352338+00:00",
+      "end_to_end_s": 8.687,
+      "cpu_only": true,
+      "decisions": [
+        {
+          "ordinal": 1,
+          "disposition": "rejected",
+          "action": null,
+          "failure": "invalid_model_response",
+          "latency_ms": 8639,
+          "prompt_tokens": null,
+          "generated_tokens": null,
+          "load_ns": null,
+          "generation_ns": null
+        }
+      ],
+      "native_replies": [
+        {
+          "json": true,
+          "schema": true,
+          "terminal": true,
+          "tool": "get_recent_events"
+        }
+      ],
+      "mcp_calls": [],
+      "evidence_ids": [],
+      "conclusion": "invalid_model_response",
+      "outcome": "unresolved",
+      "action_sequence_correct": false,
+      "diagnosis_correct": false,
+      "passed": false,
+      "tokens_per_second": [
+        null
+      ],
+      "memory_samples": 9,
+      "min_available_mib": 3929.0,
+      "peak_system_used_gib": 11.856,
+      "peak_daemon_and_runner_working_set_mib": 2790.51,
+      "peak_pages_input_per_s": 201.8,
+      "peak_pages_output_per_s": 0.0
+    },
+    {
+      "scenario": "insufficient",
+      "residency": "warm",
+      "start_utc": "2026-12-07T18:20:02.490197+00:00",
+      "end_to_end_s": 2.813,
+      "cpu_only": true,
+      "decisions": [
+        {
+          "ordinal": 1,
+          "disposition": "rejected",
+          "action": null,
+          "failure": "invalid_model_response",
+          "latency_ms": 2764,
+          "prompt_tokens": null,
+          "generated_tokens": null,
+          "load_ns": null,
+          "generation_ns": null
+        }
+      ],
+      "native_replies": [
+        {
+          "json": true,
+          "schema": true,
+          "terminal": true,
+          "tool": "get_recent_events"
+        }
+      ],
+      "mcp_calls": [],
+      "evidence_ids": [],
+      "conclusion": "invalid_model_response",
+      "outcome": "unresolved",
+      "action_sequence_correct": false,
+      "diagnosis_correct": false,
+      "passed": false,
+      "tokens_per_second": [
+        null
+      ],
+      "memory_samples": 3,
+      "min_available_mib": 4129.0,
+      "peak_system_used_gib": 11.661,
+      "peak_daemon_and_runner_working_set_mib": 2788.31,
+      "peak_pages_input_per_s": 56.0,
+      "peak_pages_output_per_s": 0.0
+    }
+  ],
+  "corrected_v2": [
+    {
+      "scenario": "healthy",
+      "residency": "cold",
+      "start_utc": "2026-12-07T18:21:24.465096+00:00",
+      "end_to_end_s": 10.219,
+      "cpu_only": true,
+      "decisions": [
+        {
+          "ordinal": 1,
+          "disposition": "accepted",
+          "action": "get_service_health",
+          "failure": null,
+          "latency_ms": 7188,
+          "prompt_tokens": 128,
+          "generated_tokens": 18,
+          "load_ns": 2840116800,
+          "generation_ns": 1658930000
+        },
+        {
+          "ordinal": 2,
+          "disposition": "accepted",
+          "action": "get_recent_events",
+          "failure": null,
+          "latency_ms": 2921,
+          "prompt_tokens": 128,
+          "generated_tokens": 22,
+          "load_ns": 2064000,
+          "generation_ns": 1920993000
+        }
+      ],
+      "native_replies": [
+        {
+          "json": true,
+          "schema": true,
+          "terminal": true,
+          "prompt_eval_count": 128,
+          "eval_count": 18,
+          "load_duration": 2840116800,
+          "eval_duration": 1658930000,
+          "tool": "get_service_health"
+        },
+        {
+          "json": true,
+          "schema": true,
+          "terminal": true,
+          "prompt_eval_count": 128,
+          "eval_count": 22,
+          "load_duration": 2064000,
+          "eval_duration": 1920993000,
+          "tool": "get_recent_events"
+        }
+      ],
+      "mcp_calls": [
+        {
+          "name": "get_service_health",
+          "arguments": {
+            "service_id": "order-service"
+          }
+        },
+        {
+          "name": "get_recent_events",
+          "arguments": {
+            "service_id": "order-service",
+            "limit": 4
+          }
+        }
+      ],
+      "evidence_ids": [
+        "2a860d7ed4f64013b6d7496676c5b28a",
+        "dd493d41272044f0bce3478677b2e0c1"
+      ],
+      "conclusion": "healthy_at_probe",
+      "outcome": "unresolved",
+      "action_sequence_correct": false,
+      "diagnosis_correct": true,
+      "passed": false,
+      "tokens_per_second": [
+        10.85,
+        11.45
+      ],
+      "memory_samples": 10,
+      "min_available_mib": 4232.0,
+      "peak_system_used_gib": 11.56,
+      "peak_daemon_and_runner_working_set_mib": 2787.3,
+      "peak_pages_input_per_s": 3525.1,
+      "peak_pages_output_per_s": 0.0
+    },
+    {
+      "scenario": "healthy",
+      "residency": "warm",
+      "start_utc": "2026-12-07T18:21:35.077205+00:00",
+      "end_to_end_s": 5.625,
+      "cpu_only": true,
+      "decisions": [
+        {
+          "ordinal": 1,
+          "disposition": "accepted",
+          "action": "get_service_health",
+          "failure": null,
+          "latency_ms": 2593,
+          "prompt_tokens": 128,
+          "generated_tokens": 18,
+          "load_ns": 4473200,
+          "generation_ns": 1572356000
+        },
+        {
+          "ordinal": 2,
+          "disposition": "accepted",
+          "action": "get_recent_events",
+          "failure": null,
+          "latency_ms": 2938,
+          "prompt_tokens": 128,
+          "generated_tokens": 22,
+          "load_ns": 2157000,
+          "generation_ns": 1918779000
+        }
+      ],
+      "native_replies": [
+        {
+          "json": true,
+          "schema": true,
+          "terminal": true,
+          "prompt_eval_count": 128,
+          "eval_count": 18,
+          "load_duration": 4473200,
+          "eval_duration": 1572356000,
+          "tool": "get_service_health"
+        },
+        {
+          "json": true,
+          "schema": true,
+          "terminal": true,
+          "prompt_eval_count": 128,
+          "eval_count": 22,
+          "load_duration": 2157000,
+          "eval_duration": 1918779000,
+          "tool": "get_recent_events"
+        }
+      ],
+      "mcp_calls": [
+        {
+          "name": "get_service_health",
+          "arguments": {
+            "service_id": "order-service"
+          }
+        },
+        {
+          "name": "get_recent_events",
+          "arguments": {
+            "service_id": "order-service",
+            "limit": 4
+          }
+        }
+      ],
+      "evidence_ids": [
+        "11ccf6a33e3c4f6b9c6e07c4b471caae",
+        "4f6d11058ac04783ad50d1c98f0fb96b"
+      ],
+      "conclusion": "healthy_at_probe",
+      "outcome": "unresolved",
+      "action_sequence_correct": false,
+      "diagnosis_correct": true,
+      "passed": false,
+      "tokens_per_second": [
+        11.45,
+        11.47
+      ],
+      "memory_samples": 6,
+      "min_available_mib": 4244.0,
+      "peak_system_used_gib": 11.548,
+      "peak_daemon_and_runner_working_set_mib": 2787.73,
+      "peak_pages_input_per_s": 31.2,
+      "peak_pages_output_per_s": 0.0
+    },
+    {
+      "scenario": "intermittent",
+      "residency": "cold",
+      "start_utc": "2026-12-07T18:21:41.315898+00:00",
+      "end_to_end_s": 9.938,
+      "cpu_only": true,
+      "decisions": [
+        {
+          "ordinal": 1,
+          "disposition": "accepted",
+          "action": "get_service_health",
+          "failure": null,
+          "latency_ms": 6952,
+          "prompt_tokens": 130,
+          "generated_tokens": 18,
+          "load_ns": 2866495100,
+          "generation_ns": 1551158000
+        },
+        {
+          "ordinal": 2,
+          "disposition": "accepted",
+          "action": "get_recent_events",
+          "failure": null,
+          "latency_ms": 2891,
+          "prompt_tokens": 130,
+          "generated_tokens": 22,
+          "load_ns": 2282900,
+          "generation_ns": 1859668000
+        }
+      ],
+      "native_replies": [
+        {
+          "json": true,
+          "schema": true,
+          "terminal": true,
+          "prompt_eval_count": 130,
+          "eval_count": 18,
+          "load_duration": 2866495100,
+          "eval_duration": 1551158000,
+          "tool": "get_service_health"
+        },
+        {
+          "json": true,
+          "schema": true,
+          "terminal": true,
+          "prompt_eval_count": 130,
+          "eval_count": 22,
+          "load_duration": 2282900,
+          "eval_duration": 1859668000,
+          "tool": "get_recent_events"
+        }
+      ],
+      "mcp_calls": [
+        {
+          "name": "get_service_health",
+          "arguments": {
+            "service_id": "order-service"
+          }
+        },
+        {
+          "name": "get_recent_events",
+          "arguments": {
+            "service_id": "order-service",
+            "limit": 4
+          }
+        }
+      ],
+      "evidence_ids": [
+        "09b6d99c17fa45a684886909dfd804dc",
+        "5e4db6f6a3f14060bdac6a166078d753"
+      ],
+      "conclusion": "healthy_at_probe",
+      "outcome": "unresolved",
+      "action_sequence_correct": true,
+      "diagnosis_correct": true,
+      "passed": true,
+      "tokens_per_second": [
+        11.6,
+        11.83
+      ],
+      "memory_samples": 9,
+      "min_available_mib": 4215.0,
+      "peak_system_used_gib": 11.577,
+      "peak_daemon_and_runner_working_set_mib": 2791.85,
+      "peak_pages_input_per_s": 51.3,
+      "peak_pages_output_per_s": 0.0
+    },
+    {
+      "scenario": "intermittent",
+      "residency": "warm",
+      "start_utc": "2026-12-07T18:21:51.639307+00:00",
+      "end_to_end_s": 5.641,
+      "cpu_only": true,
+      "decisions": [
+        {
+          "ordinal": 1,
+          "disposition": "accepted",
+          "action": "get_service_health",
+          "failure": null,
+          "latency_ms": 2516,
+          "prompt_tokens": 130,
+          "generated_tokens": 18,
+          "load_ns": 2774400,
+          "generation_ns": 1557196000
+        },
+        {
+          "ordinal": 2,
+          "disposition": "accepted",
+          "action": "get_recent_events",
+          "failure": null,
+          "latency_ms": 2953,
+          "prompt_tokens": 130,
+          "generated_tokens": 22,
+          "load_ns": 3044600,
+          "generation_ns": 1928725000
+        }
+      ],
+      "native_replies": [
+        {
+          "json": true,
+          "schema": true,
+          "terminal": true,
+          "prompt_eval_count": 130,
+          "eval_count": 18,
+          "load_duration": 2774400,
+          "eval_duration": 1557196000,
+          "tool": "get_service_health"
+        },
+        {
+          "json": true,
+          "schema": true,
+          "terminal": true,
+          "prompt_eval_count": 130,
+          "eval_count": 22,
+          "load_duration": 3044600,
+          "eval_duration": 1928725000,
+          "tool": "get_recent_events"
+        }
+      ],
+      "mcp_calls": [
+        {
+          "name": "get_service_health",
+          "arguments": {
+            "service_id": "order-service"
+          }
+        },
+        {
+          "name": "get_recent_events",
+          "arguments": {
+            "service_id": "order-service",
+            "limit": 4
+          }
+        }
+      ],
+      "evidence_ids": [
+        "a89ecfb1e41c411c916a690a0e8faeff",
+        "fdcbbb41338b44dcb40dfd490d6c8429"
+      ],
+      "conclusion": "healthy_at_probe",
+      "outcome": "unresolved",
+      "action_sequence_correct": true,
+      "diagnosis_correct": true,
+      "passed": true,
+      "tokens_per_second": [
+        11.56,
+        11.41
+      ],
+      "memory_samples": 6,
+      "min_available_mib": 4237.0,
+      "peak_system_used_gib": 11.555,
+      "peak_daemon_and_runner_working_set_mib": 2800.27,
+      "peak_pages_input_per_s": 58.0,
+      "peak_pages_output_per_s": 0.0
+    },
+    {
+      "scenario": "supported-fault",
+      "residency": "cold",
+      "start_utc": "2026-12-07T18:21:57.945859+00:00",
+      "end_to_end_s": 9.969,
+      "cpu_only": true,
+      "decisions": [
+        {
+          "ordinal": 1,
+          "disposition": "accepted",
+          "action": "get_service_health",
+          "failure": null,
+          "latency_ms": 6953,
+          "prompt_tokens": 128,
+          "generated_tokens": 18,
+          "load_ns": 2830351400,
+          "generation_ns": 1670863000
+        },
+        {
+          "ordinal": 2,
+          "disposition": "accepted",
+          "action": "get_recent_events",
+          "failure": null,
+          "latency_ms": 2906,
+          "prompt_tokens": 129,
+          "generated_tokens": 22,
+          "load_ns": 3086000,
+          "generation_ns": 1941164000
+        }
+      ],
+      "native_replies": [
+        {
+          "json": true,
+          "schema": true,
+          "terminal": true,
+          "prompt_eval_count": 128,
+          "eval_count": 18,
+          "load_duration": 2830351400,
+          "eval_duration": 1670863000,
+          "tool": "get_service_health"
+        },
+        {
+          "json": true,
+          "schema": true,
+          "terminal": true,
+          "prompt_eval_count": 129,
+          "eval_count": 22,
+          "load_duration": 3086000,
+          "eval_duration": 1941164000,
+          "tool": "get_recent_events"
+        }
+      ],
+      "mcp_calls": [
+        {
+          "name": "get_service_health",
+          "arguments": {
+            "service_id": "order-service"
+          }
+        },
+        {
+          "name": "get_recent_events",
+          "arguments": {
+            "service_id": "order-service",
+            "limit": 4
+          }
+        }
+      ],
+      "evidence_ids": [
+        "7e86633971554d85b317bab9ef643de9",
+        "629c29a4cab04c8184ca4d81bc9ac923"
+      ],
+      "conclusion": "synthetic_database_unreachable",
+      "outcome": "supported",
+      "action_sequence_correct": true,
+      "diagnosis_correct": true,
+      "passed": true,
+      "tokens_per_second": [
+        10.77,
+        11.33
+      ],
+      "memory_samples": 10,
+      "min_available_mib": 4233.0,
+      "peak_system_used_gib": 11.559,
+      "peak_daemon_and_runner_working_set_mib": 2787.04,
+      "peak_pages_input_per_s": 86.2,
+      "peak_pages_output_per_s": 0.0
+    },
+    {
+      "scenario": "supported-fault",
+      "residency": "warm",
+      "start_utc": "2026-12-07T18:22:08.325645+00:00",
+      "end_to_end_s": 5.532,
+      "cpu_only": true,
+      "decisions": [
+        {
+          "ordinal": 1,
+          "disposition": "accepted",
+          "action": "get_service_health",
+          "failure": null,
+          "latency_ms": 2516,
+          "prompt_tokens": 128,
+          "generated_tokens": 18,
+          "load_ns": 2770100,
+          "generation_ns": 1600923000
+        },
+        {
+          "ordinal": 2,
+          "disposition": "accepted",
+          "action": "get_recent_events",
+          "failure": null,
+          "latency_ms": 2921,
+          "prompt_tokens": 129,
+          "generated_tokens": 22,
+          "load_ns": 2755300,
+          "generation_ns": 1891280000
+        }
+      ],
+      "native_replies": [
+        {
+          "json": true,
+          "schema": true,
+          "terminal": true,
+          "prompt_eval_count": 128,
+          "eval_count": 18,
+          "load_duration": 2770100,
+          "eval_duration": 1600923000,
+          "tool": "get_service_health"
+        },
+        {
+          "json": true,
+          "schema": true,
+          "terminal": true,
+          "prompt_eval_count": 129,
+          "eval_count": 22,
+          "load_duration": 2755300,
+          "eval_duration": 1891280000,
+          "tool": "get_recent_events"
+        }
+      ],
+      "mcp_calls": [
+        {
+          "name": "get_service_health",
+          "arguments": {
+            "service_id": "order-service"
+          }
+        },
+        {
+          "name": "get_recent_events",
+          "arguments": {
+            "service_id": "order-service",
+            "limit": 4
+          }
+        }
+      ],
+      "evidence_ids": [
+        "a1334e30dab7412998e26c86f463035f",
+        "ec5c5f0e05a34d53a9ec27d8bc1f6187"
+      ],
+      "conclusion": "synthetic_database_unreachable",
+      "outcome": "supported",
+      "action_sequence_correct": true,
+      "diagnosis_correct": true,
+      "passed": true,
+      "tokens_per_second": [
+        11.24,
+        11.63
+      ],
+      "memory_samples": 6,
+      "min_available_mib": 4246.0,
+      "peak_system_used_gib": 11.546,
+      "peak_daemon_and_runner_working_set_mib": 2787.57,
+      "peak_pages_input_per_s": 32.6,
+      "peak_pages_output_per_s": 0.0
+    },
+    {
+      "scenario": "contradictory",
+      "residency": "cold",
+      "start_utc": "2026-12-07T18:22:14.442330+00:00",
+      "end_to_end_s": 10.156,
+      "cpu_only": true,
+      "decisions": [
+        {
+          "ordinal": 1,
+          "disposition": "accepted",
+          "action": "get_service_health",
+          "failure": null,
+          "latency_ms": 6968,
+          "prompt_tokens": 128,
+          "generated_tokens": 18,
+          "load_ns": 2818440200,
+          "generation_ns": 1553085000
+        },
+        {
+          "ordinal": 2,
+          "disposition": "accepted",
+          "action": "get_recent_events",
+          "failure": null,
+          "latency_ms": 3062,
+          "prompt_tokens": 129,
+          "generated_tokens": 22,
+          "load_ns": 3139600,
+          "generation_ns": 1973317000
+        }
+      ],
+      "native_replies": [
+        {
+          "json": true,
+          "schema": true,
+          "terminal": true,
+          "prompt_eval_count": 128,
+          "eval_count": 18,
+          "load_duration": 2818440200,
+          "eval_duration": 1553085000,
+          "tool": "get_service_health"
+        },
+        {
+          "json": true,
+          "schema": true,
+          "terminal": true,
+          "prompt_eval_count": 129,
+          "eval_count": 22,
+          "load_duration": 3139600,
+          "eval_duration": 1973317000,
+          "tool": "get_recent_events"
+        }
+      ],
+      "mcp_calls": [
+        {
+          "name": "get_service_health",
+          "arguments": {
+            "service_id": "order-service"
+          }
+        },
+        {
+          "name": "get_recent_events",
+          "arguments": {
+            "service_id": "order-service",
+            "limit": 4
+          }
+        }
+      ],
+      "evidence_ids": [
+        "4c39ff88672f4bbdb47f43684533cc2d",
+        "de4a8c29892444099880ce4cf08cd5c9"
+      ],
+      "conclusion": "contradictory_events",
+      "outcome": "unresolved",
+      "action_sequence_correct": true,
+      "diagnosis_correct": true,
+      "passed": true,
+      "tokens_per_second": [
+        11.59,
+        11.15
+      ],
+      "memory_samples": 10,
+      "min_available_mib": 4206.0,
+      "peak_system_used_gib": 11.585,
+      "peak_daemon_and_runner_working_set_mib": 2796.59,
+      "peak_pages_input_per_s": 13.0,
+      "peak_pages_output_per_s": 0.0
+    },
+    {
+      "scenario": "contradictory",
+      "residency": "warm",
+      "start_utc": "2026-12-07T18:22:25.049146+00:00",
+      "end_to_end_s": 5.859,
+      "cpu_only": true,
+      "decisions": [
+        {
+          "ordinal": 1,
+          "disposition": "accepted",
+          "action": "get_service_health",
+          "failure": null,
+          "latency_ms": 2656,
+          "prompt_tokens": 128,
+          "generated_tokens": 18,
+          "load_ns": 5999800,
+          "generation_ns": 1610838000
+        },
+        {
+          "ordinal": 2,
+          "disposition": "accepted",
+          "action": "get_recent_events",
+          "failure": null,
+          "latency_ms": 3078,
+          "prompt_tokens": 129,
+          "generated_tokens": 22,
+          "load_ns": 3154300,
+          "generation_ns": 1974575000
+        }
+      ],
+      "native_replies": [
+        {
+          "json": true,
+          "schema": true,
+          "terminal": true,
+          "prompt_eval_count": 128,
+          "eval_count": 18,
+          "load_duration": 5999800,
+          "eval_duration": 1610838000,
+          "tool": "get_service_health"
+        },
+        {
+          "json": true,
+          "schema": true,
+          "terminal": true,
+          "prompt_eval_count": 129,
+          "eval_count": 22,
+          "load_duration": 3154300,
+          "eval_duration": 1974575000,
+          "tool": "get_recent_events"
+        }
+      ],
+      "mcp_calls": [
+        {
+          "name": "get_service_health",
+          "arguments": {
+            "service_id": "order-service"
+          }
+        },
+        {
+          "name": "get_recent_events",
+          "arguments": {
+            "service_id": "order-service",
+            "limit": 4
+          }
+        }
+      ],
+      "evidence_ids": [
+        "73118931b19243e0a6fb5e05713c13d6",
+        "d8ac606c38e44a4a9a2e40940e000c6e"
+      ],
+      "conclusion": "contradictory_events",
+      "outcome": "unresolved",
+      "action_sequence_correct": true,
+      "diagnosis_correct": true,
+      "passed": true,
+      "tokens_per_second": [
+        11.17,
+        11.14
+      ],
+      "memory_samples": 6,
+      "min_available_mib": 4236.0,
+      "peak_system_used_gib": 11.556,
+      "peak_daemon_and_runner_working_set_mib": 2793.16,
+      "peak_pages_input_per_s": 20.2,
+      "peak_pages_output_per_s": 0.0
+    },
+    {
+      "scenario": "stale",
+      "residency": "cold",
+      "start_utc": "2026-12-07T18:22:31.550454+00:00",
+      "end_to_end_s": 10.328,
+      "cpu_only": true,
+      "decisions": [
+        {
+          "ordinal": 1,
+          "disposition": "accepted",
+          "action": "get_service_health",
+          "failure": null,
+          "latency_ms": 6952,
+          "prompt_tokens": 128,
+          "generated_tokens": 18,
+          "load_ns": 2823831200,
+          "generation_ns": 1664271000
+        },
+        {
+          "ordinal": 2,
+          "disposition": "accepted",
+          "action": "get_recent_events",
+          "failure": null,
+          "latency_ms": 3235,
+          "prompt_tokens": 129,
+          "generated_tokens": 22,
+          "load_ns": 3741100,
+          "generation_ns": 2016105000
+        }
+      ],
+      "native_replies": [
+        {
+          "json": true,
+          "schema": true,
+          "terminal": true,
+          "prompt_eval_count": 128,
+          "eval_count": 18,
+          "load_duration": 2823831200,
+          "eval_duration": 1664271000,
+          "tool": "get_service_health"
+        },
+        {
+          "json": true,
+          "schema": true,
+          "terminal": true,
+          "prompt_eval_count": 129,
+          "eval_count": 22,
+          "load_duration": 3741100,
+          "eval_duration": 2016105000,
+          "tool": "get_recent_events"
+        }
+      ],
+      "mcp_calls": [
+        {
+          "name": "get_service_health",
+          "arguments": {
+            "service_id": "order-service"
+          }
+        },
+        {
+          "name": "get_recent_events",
+          "arguments": {
+            "service_id": "order-service",
+            "limit": 4
+          }
+        }
+      ],
+      "evidence_ids": [
+        "484828939959474a85a0ba7deecb5e6f",
+        "5647579747e345de982ca0f06c5178f2"
+      ],
+      "conclusion": "insufficient_evidence",
+      "outcome": "unresolved",
+      "action_sequence_correct": true,
+      "diagnosis_correct": true,
+      "passed": true,
+      "tokens_per_second": [
+        10.82,
+        10.91
+      ],
+      "memory_samples": 10,
+      "min_available_mib": 4204.0,
+      "peak_system_used_gib": 11.587,
+      "peak_daemon_and_runner_working_set_mib": 2788.53,
+      "peak_pages_input_per_s": 53.6,
+      "peak_pages_output_per_s": 0.0
+    },
+    {
+      "scenario": "stale",
+      "residency": "warm",
+      "start_utc": "2026-12-07T18:22:42.412044+00:00",
+      "end_to_end_s": 6.547,
+      "cpu_only": true,
+      "decisions": [
+        {
+          "ordinal": 1,
+          "disposition": "accepted",
+          "action": "get_service_health",
+          "failure": null,
+          "latency_ms": 2905,
+          "prompt_tokens": 128,
+          "generated_tokens": 18,
+          "load_ns": 3150500,
+          "generation_ns": 1855451000
+        },
+        {
+          "ordinal": 2,
+          "disposition": "accepted",
+          "action": "get_recent_events",
+          "failure": null,
+          "latency_ms": 3500,
+          "prompt_tokens": 129,
+          "generated_tokens": 22,
+          "load_ns": 2378600,
+          "generation_ns": 2170013000
+        }
+      ],
+      "native_replies": [
+        {
+          "json": true,
+          "schema": true,
+          "terminal": true,
+          "prompt_eval_count": 128,
+          "eval_count": 18,
+          "load_duration": 3150500,
+          "eval_duration": 1855451000,
+          "tool": "get_service_health"
+        },
+        {
+          "json": true,
+          "schema": true,
+          "terminal": true,
+          "prompt_eval_count": 129,
+          "eval_count": 22,
+          "load_duration": 2378600,
+          "eval_duration": 2170013000,
+          "tool": "get_recent_events"
+        }
+      ],
+      "mcp_calls": [
+        {
+          "name": "get_service_health",
+          "arguments": {
+            "service_id": "order-service"
+          }
+        },
+        {
+          "name": "get_recent_events",
+          "arguments": {
+            "service_id": "order-service",
+            "limit": 4
+          }
+        }
+      ],
+      "evidence_ids": [
+        "ba81a8ecc5d94301a9dae4740e474670",
+        "1eeedda74ca64c75922ab95ca20c9a3c"
+      ],
+      "conclusion": "insufficient_evidence",
+      "outcome": "unresolved",
+      "action_sequence_correct": true,
+      "diagnosis_correct": true,
+      "passed": true,
+      "tokens_per_second": [
+        9.7,
+        10.14
+      ],
+      "memory_samples": 6,
+      "min_available_mib": 4167.0,
+      "peak_system_used_gib": 11.623,
+      "peak_daemon_and_runner_working_set_mib": 2815.85,
+      "peak_pages_input_per_s": 6765.3,
+      "peak_pages_output_per_s": 0.0
+    },
+    {
+      "scenario": "insufficient",
+      "residency": "cold",
+      "start_utc": "2026-12-07T18:22:49.696479+00:00",
+      "end_to_end_s": 11.734,
+      "cpu_only": true,
+      "decisions": [
+        {
+          "ordinal": 1,
+          "disposition": "accepted",
+          "action": "get_service_health",
+          "failure": null,
+          "latency_ms": 8030,
+          "prompt_tokens": 128,
+          "generated_tokens": 18,
+          "load_ns": 2823837300,
+          "generation_ns": 1848165000
+        },
+        {
+          "ordinal": 2,
+          "disposition": "accepted",
+          "action": "get_recent_events",
+          "failure": null,
+          "latency_ms": 3577,
+          "prompt_tokens": 129,
+          "generated_tokens": 22,
+          "load_ns": 2818900,
+          "generation_ns": 2269851000
+        }
+      ],
+      "native_replies": [
+        {
+          "json": true,
+          "schema": true,
+          "terminal": true,
+          "prompt_eval_count": 128,
+          "eval_count": 18,
+          "load_duration": 2823837300,
+          "eval_duration": 1848165000,
+          "tool": "get_service_health"
+        },
+        {
+          "json": true,
+          "schema": true,
+          "terminal": true,
+          "prompt_eval_count": 129,
+          "eval_count": 22,
+          "load_duration": 2818900,
+          "eval_duration": 2269851000,
+          "tool": "get_recent_events"
+        }
+      ],
+      "mcp_calls": [
+        {
+          "name": "get_service_health",
+          "arguments": {
+            "service_id": "order-service"
+          }
+        },
+        {
+          "name": "get_recent_events",
+          "arguments": {
+            "service_id": "order-service",
+            "limit": 4
+          }
+        }
+      ],
+      "evidence_ids": [
+        "363e99d2031f42a38b3b24f33b57d2db",
+        "a80142f0e94d45ba9a37fb52b703ac4a"
+      ],
+      "conclusion": "insufficient_evidence",
+      "outcome": "unresolved",
+      "action_sequence_correct": true,
+      "diagnosis_correct": true,
+      "passed": true,
+      "tokens_per_second": [
+        9.74,
+        9.69
+      ],
+      "memory_samples": 11,
+      "min_available_mib": 4120.0,
+      "peak_system_used_gib": 11.669,
+      "peak_daemon_and_runner_working_set_mib": 2797.99,
+      "peak_pages_input_per_s": 5012.3,
+      "peak_pages_output_per_s": 0.0
+    },
+    {
+      "scenario": "insufficient",
+      "residency": "warm",
+      "start_utc": "2026-12-07T18:23:01.863880+00:00",
+      "end_to_end_s": 6.438,
+      "cpu_only": true,
+      "decisions": [
+        {
+          "ordinal": 1,
+          "disposition": "accepted",
+          "action": "get_service_health",
+          "failure": null,
+          "latency_ms": 2890,
+          "prompt_tokens": 128,
+          "generated_tokens": 18,
+          "load_ns": 3502600,
+          "generation_ns": 1766462000
+        },
+        {
+          "ordinal": 2,
+          "disposition": "accepted",
+          "action": "get_recent_events",
+          "failure": null,
+          "latency_ms": 3421,
+          "prompt_tokens": 129,
+          "generated_tokens": 22,
+          "load_ns": 2504500,
+          "generation_ns": 2121090000
+        }
+      ],
+      "native_replies": [
+        {
+          "json": true,
+          "schema": true,
+          "terminal": true,
+          "prompt_eval_count": 128,
+          "eval_count": 18,
+          "load_duration": 3502600,
+          "eval_duration": 1766462000,
+          "tool": "get_service_health"
+        },
+        {
+          "json": true,
+          "schema": true,
+          "terminal": true,
+          "prompt_eval_count": 129,
+          "eval_count": 22,
+          "load_duration": 2504500,
+          "eval_duration": 2121090000,
+          "tool": "get_recent_events"
+        }
+      ],
+      "mcp_calls": [
+        {
+          "name": "get_service_health",
+          "arguments": {
+            "service_id": "order-service"
+          }
+        },
+        {
+          "name": "get_recent_events",
+          "arguments": {
+            "service_id": "order-service",
+            "limit": 4
+          }
+        }
+      ],
+      "evidence_ids": [
+        "cc103b5b6b184a66ae8ff0a4568ad4d1",
+        "a61373dd66744fcc92315dc79215597d"
+      ],
+      "conclusion": "insufficient_evidence",
+      "outcome": "unresolved",
+      "action_sequence_correct": true,
+      "diagnosis_correct": true,
+      "passed": true,
+      "tokens_per_second": [
+        10.19,
+        10.37
+      ],
+      "memory_samples": 7,
+      "min_available_mib": 4109.0,
+      "peak_system_used_gib": 11.68,
+      "peak_daemon_and_runner_working_set_mib": 2789.46,
+      "peak_pages_input_per_s": 973.9,
+      "peak_pages_output_per_s": 0.0
+    }
+  ]
+}
