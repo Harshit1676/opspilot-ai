@@ -5,6 +5,7 @@ from typing import Literal, Protocol
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from .recurrence import Recurrence, recurrence
 from .runs import Evidence
 
 Action = Literal["get_service_health", "get_recent_events", "stop"]
@@ -47,6 +48,7 @@ class Decision(Closed):
 
 class DecisionInput(Service):
     allowed: tuple[Action, ...]
+    recurrence: Recurrence = "unknown"
     symptom_category: Literal[
         "intermittent_timeout", "persistent_failure", "unspecified"
     ]
@@ -78,6 +80,7 @@ def project(symptom: str, evidence: list[Evidence]) -> DecisionInput:
     return DecisionInput(
         service_id="order-service",
         symptom_category=category,
+        recurrence=recurrence(symptom),
         allowed=("get_recent_events", "stop")
         if health
         else ("get_service_health", "stop"),

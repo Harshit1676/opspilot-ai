@@ -2,7 +2,7 @@
 
 OpsPilot AI is a local incident investigation demo. An operator reports a failing synthetic service, follows the investigator's evidence and decides whether to authorize a specific repair. A target receipt records the effect. A fresh health check determines the recovery outcome.
 
-**Milestone 6A adds optional local model selection for diagnostic reads.** Deterministic mode remains the default. The local CPU model produced all 20 expected diagnoses with prompt v3, but matched only 10/12 original and 4/8 held-out action sequences. It still requested events for ordinary healthy probes. The acceptance gate remains unmet. [Local model setup](#m6a-local-model-investigations) · [Measured acceptance results](docs/M6A_LOCAL_ACCEPTANCE.md#v3-results)
+**Milestone 6A adds optional local model selection for diagnostic reads.** Deterministic mode remains the default. With the bounded recurrence field, the local CPU model matched all 12 original action sequences and 10/12 fresh holdout sequences. It made an unnecessary read in both runs of an ambiguous ticket. All 24 final diagnoses matched. The full evaluation gate remains unmet. [Local model setup](#m6a-local-model-investigations) · [Decision isolation and measured results](docs/M6A_DECISION_ISOLATION.md)
 
 **Milestone 5 adds the operator dashboard.** Pair a browser, follow evidence as it arrives, review the exact recovery proposal and reopen a saved report after restart. [Dashboard setup](#m5--operator-dashboard)
 

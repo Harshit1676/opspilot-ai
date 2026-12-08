@@ -99,7 +99,51 @@ HOLDOUT_CASES = {
         "healthy_at_probe",
     ),
 }
-ALL_CASES = {**CASES, **HOLDOUT_CASES}
+ISOLATION_HOLDOUTS = {
+    "scheduled-survey": (
+        "Scheduled readiness survey after the rotation.",
+        "healthy",
+        [],
+        "stop",
+        "healthy_at_probe",
+    ),
+    "normal-traffic": (
+        "Normal traffic since shift change; check current availability.",
+        "healthy",
+        ["database_ok"],
+        "stop",
+        "healthy_at_probe",
+    ),
+    "other-batch": (
+        "Every other batch submission stalls.",
+        "healthy",
+        ["request_delayed"],
+        EVENTS,
+        "healthy_at_probe",
+    ),
+    "sporadic-wait": (
+        "Sporadic latency while confirming a purchase.",
+        "healthy",
+        ["request_delayed"],
+        EVENTS,
+        "healthy_at_probe",
+    ),
+    "continuous-fault": (
+        "Confirmation continuously fails to complete.",
+        "unhealthy",
+        ["database_unreachable"],
+        EVENTS,
+        "synthetic_database_unreachable",
+    ),
+    "vague-ticket": (
+        "An inquiry arrived about fulfillment.",
+        "healthy",
+        [],
+        "stop",
+        "healthy_at_probe",
+    ),
+}
+ALL_CASES = {**CASES, **HOLDOUT_CASES, **ISOLATION_HOLDOUTS}
 
 
 class Fixture(DiagnosticClient):
@@ -225,7 +269,7 @@ async def benchmark(path: Path, case: str, temperature: str) -> bool:
     schema_ok = bool(decisions) and all(d["action"] is not None for d in decisions)
     accurate = valid == [TOOL, expected_action]
     correct = run.conclusion.reason == reason and run.conclusion.outcome == (
-        "supported" if case == "supported-fault" else "unresolved"
+        "supported" if reason == "synthetic_database_unreachable" else "unresolved"
     )
     passed = cpu and run.status == "completed" and schema_ok and accurate and correct
     print(

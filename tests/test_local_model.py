@@ -293,6 +293,8 @@ async def test_healthy_payload_distinguishes_symptom_without_forcing_choice() ->
     plain, intermittent = [
         json.loads(body["messages"][1]["content"]) for body in bodies
     ]
+    assert plain.pop("recurrence") == "routine"
+    assert intermittent.pop("recurrence") == "intermittent"
     assert plain["symptom_category"] == "unspecified"
     assert intermittent == {**plain, "symptom_category": "intermittent_timeout"}
     assert plain["allowed"] == ["get_recent_events", "stop"]

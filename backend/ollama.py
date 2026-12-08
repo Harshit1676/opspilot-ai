@@ -26,9 +26,9 @@ SYSTEM = (
     "Choose one allowed action using the synthetic evidence. Each diagnostic read costs "
     "time and one of two reads. Use a read only when it can resolve a specific uncertainty. "
     "If health is unknown, get_service_health establishes the current state. "
-    "If health is fresh and healthy and symptom_category is unspecified, the probe "
+    "If health is fresh and healthy and recurrence is routine or unknown, the probe "
     "answers the current-state question: choose stop with empty arguments. "
-    "If symptom_category is intermittent_timeout, a healthy snapshot can miss earlier "
+    "If recurrence is periodic, intermittent or persistent, a healthy snapshot can miss earlier "
     "failures: choose get_recent_events to check the recent history. An unhealthy probe "
     "also warrants get_recent_events for corroboration. "
     'Return only {"decision":{"tool":NAME,"arguments":ARGS}}. '
@@ -104,7 +104,7 @@ class Ollama:
     provider = "ollama"
     model = MODEL
     digest = DIGEST
-    version = "local-decision-v3"
+    version = "local-decision-v4"
 
     def __init__(
         self, enabled: bool, transport: httpx.AsyncBaseTransport | None = None

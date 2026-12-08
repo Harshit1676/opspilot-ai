@@ -1,6 +1,8 @@
 # M6A local model acceptance
 
-**Current verdict: FAIL.** The single v3 prompt revision still produced six unnecessary event reads across 20 completed cold/warm investigations. It matched 10/12 original sequences and 4/8 held-out sequences. All 20 conclusions matched their fixtures. [V3 results](#v3-results) · [V3 measurements and exact inputs](m6a-prompt-v3-measurements.json)
+**Current v4 verdict: FAIL on fresh holdouts.** All 12 original investigations met the preregistered requirements. The vague-ticket holdout triggered two unnecessary reads. All 24 investigations completed and produced the expected diagnosis. [Frozen isolation protocol and v4 results](M6A_DECISION_ISOLATION.md)
+
+**Historical v3 verdict: FAIL.** The single v3 prompt revision produced six unnecessary event reads across 20 completed cold/warm investigations. It matched 10/12 original sequences and 4/8 held-out sequences. All 20 conclusions matched their fixtures. [V3 results](#v3-results) · [V3 measurements and exact inputs](m6a-prompt-v3-measurements.json)
 
 **Historical v2 acceptance verdict: FAIL.** The reviewed v1 adapter rejected all 12 native replies. The v2 adapter passed 10 of 12 action sequences and all 12 diagnoses. In both healthy runs the model selected recent events when the protocol required stop. The unnecessary reads were allowed and completed safely, but violated the acceptance criterion.
 

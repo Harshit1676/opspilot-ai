@@ -88,6 +88,10 @@ Freeze expectations from what the synthetic operator reported. Only the coarse c
 
 The classifier recognizes “sometimes” and “intermittent.” The phrase “every third order” describes recurrence but maps to `unspecified`. After a fresh healthy probe, that holdout and an ordinary request present identical model inputs while requiring different next actions. Diagnose that collision at the projection boundary. Separately evaluate model selection on distinguishable inputs. A matching action on a collided input cannot establish that the model inferred recurrence.
 
+### Isolating selection from projection
+
+Ask the same explicit STOP and EVENTS questions under several schemas while keeping the model, messages and CPU options fixed. Validate the actual reply before scoring it. If every representation follows those instructions, inspect the information available to the decision. A dashboard symptom can describe recurrence even when a single current health sample looks ordinary. Independently label timing, test the lossy local projection, and only then evaluate whether the model uses the projected timing correctly. A correct diagnosis alone can hide an unnecessary event read. [Frozen experiments and results](M6A_DECISION_ISOLATION.md)
+
 ### Original scenarios
 
 The asynchronous model adapter predicts the next read. LangGraph owns the permitted order and SQLite records each attempt. An output grammar helps the model produce parseable JSON. The application still checks service identity, timing, authorization, evidence and tool arguments. Trace one accepted decision and one rejected decision through the [adapter](../backend/ollama.py), [graph](../backend/investigator.py) and [offline tests](../tests/test_local_model.py).
