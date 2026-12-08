@@ -292,7 +292,7 @@ export function IncidentDetail({ id, csrf }: { id: string; csrf: string }) {
               }}
             >
               <option value="deterministic">Deterministic</option>
-              <option value="llm">Local model — Qwen3 4B</option>
+              <option value="llm">Local model</option>
             </select>
           </label>
           {mode === "llm" && <p role="status">Local model · {availability.replaceAll("_", " ")}</p>}

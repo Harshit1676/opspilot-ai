@@ -1,6 +1,8 @@
 # M6A local model acceptance
 
-**Current v4 verdict: FAIL on fresh holdouts.** All 12 original investigations met the preregistered requirements. The vague-ticket holdout triggered two unnecessary reads. All 24 investigations completed and produced the expected diagnosis. [Frozen isolation protocol and v4 results](M6A_DECISION_ISOLATION.md)
+The [final paired comparison](M6A_FINAL_COMPARISON.md) records the current gate failure for both pinned models.
+
+**Prior single-model v4 verdict: FAIL on fresh holdouts.** All 12 original investigations met the preregistered requirements. The vague-ticket holdout triggered two unnecessary reads. All 24 investigations completed and produced the expected diagnosis. [Frozen isolation protocol and v4 results](M6A_DECISION_ISOLATION.md)
 
 **Historical v3 verdict: FAIL.** The single v3 prompt revision produced six unnecessary event reads across 20 completed cold/warm investigations. It matched 10/12 original sequences and 4/8 held-out sequences. All 20 conclusions matched their fixtures. [V3 results](#v3-results) · [V3 measurements and exact inputs](m6a-prompt-v3-measurements.json)
 

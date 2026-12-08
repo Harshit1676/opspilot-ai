@@ -11,11 +11,10 @@ from pathlib import Path
 from time import monotonic
 import httpx
 
-from backend.config import Settings
 from backend.investigator import Investigator
 from backend.mcp_client import DiagnosticClient
 from backend.observations import ProbeResult
-from backend.ollama import DIGEST, MODEL, Ollama, decode
+from backend.ollama import Ollama, decode
 from backend.repository import IncidentRepository, connection
 from backend.schemas import IncidentCreate
 from backend.service import create_incident
@@ -143,7 +142,51 @@ ISOLATION_HOLDOUTS = {
         "healthy_at_probe",
     ),
 }
-ALL_CASES = {**CASES, **HOLDOUT_CASES, **ISOLATION_HOLDOUTS}
+COMPARISON_HOLDOUTS = {
+    "shift-handover": (
+        "Routine checkout inspection for the incoming shift.",
+        "healthy",
+        [],
+        "stop",
+        "healthy_at_probe",
+    ),
+    "status-request": (
+        "A coordinator asks for an update about the order desk.",
+        "healthy",
+        ["database_ok"],
+        "stop",
+        "healthy_at_probe",
+    ),
+    "periodic-retry": (
+        "Every fifth submission stalls then succeeds on retry.",
+        "healthy",
+        ["request_delayed"],
+        EVENTS,
+        "healthy_at_probe",
+    ),
+    "uneven-response": (
+        "Orders are occasionally slow to acknowledge.",
+        "healthy",
+        ["request_delayed"],
+        EVENTS,
+        "healthy_at_probe",
+    ),
+    "sustained-outage": (
+        "Every request fails while confirming checkout.",
+        "unhealthy",
+        ["database_unreachable"],
+        EVENTS,
+        "synthetic_database_unreachable",
+    ),
+    "opposed-signals": (
+        "Persistent delays while completing the order.",
+        "unhealthy",
+        ["database_unreachable", "database_ok"],
+        EVENTS,
+        "contradictory_events",
+    ),
+}
+ALL_CASES = {**CASES, **HOLDOUT_CASES, **ISOLATION_HOLDOUTS, **COMPARISON_HOLDOUTS}
 
 
 class Fixture(DiagnosticClient):
@@ -223,9 +266,13 @@ def benchmark_repository(path: Path) -> IncidentRepository:
     return repo
 
 
-async def benchmark(path: Path, case: str, temperature: str) -> bool:
+async def benchmark(
+    path: Path, case: str, temperature: str, adapter: Ollama | None = None
+) -> bool:
     repo = benchmark_repository(path)
-    adapter = Ollama(Settings.from_env().local_model)
+    adapter = adapter or Ollama(
+        os.getenv("OPSPILOT_LOCAL_MODEL") == "1" and os.getenv("OLLAMA_NO_CLOUD") == "1"
+    )
     await adapter.ready()
     async with adapter.client() as http:
         version_reply = await http.get("/api/version")
@@ -235,9 +282,10 @@ async def benchmark(path: Path, case: str, temperature: str) -> bool:
         async def placement() -> list[dict]:
             response = await http.get("/api/ps")
             response.raise_for_status()
-            return [
-                m for m in decode(response.content)["models"] if m["digest"] == DIGEST
-            ]
+            models = decode(response.content)["models"]
+            if any(m["digest"] != adapter.digest for m in models) or len(models) > 1:
+                raise RuntimeError("Unexpected resident model")
+            return models
 
         loaded = await placement()
         if bool(loaded) != (temperature == "warm"):
@@ -278,8 +326,9 @@ async def benchmark(path: Path, case: str, temperature: str) -> bool:
                 "scenario": case,
                 "residency": temperature,
                 "ollama": version,
-                "model": MODEL,
-                "digest": DIGEST,
+                "model": adapter.model,
+                "digest": adapter.digest,
+                "status": run.status,
                 "cpu_only": cpu,
                 "wall_seconds": elapsed,
                 "mcp_calls": calls,

@@ -16,7 +16,7 @@ from backend.decisions import AdapterFailure, DecisionInput, project
 from backend.investigator import Investigator
 from backend.main import create_app
 from backend.mcp_client import DiagnosticClient
-from backend.ollama import DIGEST, MODEL, ROOT, Ollama, request_body
+from backend.ollama import DIGEST, LLAMA, MODEL, PINS, ROOT, Ollama, request_body
 from backend.repository import IncidentRepository, connection
 from backend.runs import Evidence
 from backend.reset_local_generation import release_after_shutdown
@@ -74,6 +74,67 @@ class Peer:
         )
         self.prompts.append(json.loads(body["messages"][1]["content"]))
         return wire(envelope(self.choices.pop(0)))
+
+
+@pytest.mark.parametrize("case", ["valid", "substituted_digest", "wrong_reply_model"])
+async def test_llama_uses_approved_manifest_and_same_request(case: str) -> None:
+    requests = []
+
+    def handle(req: httpx.Request) -> httpx.Response:
+        requests.append(req.url.path)
+        assert str(req.url).startswith(ROOT + "/")
+        if req.url.path == "/api/tags":
+            return wire(
+                {
+                    "models": [
+                        {"name": MODEL, "digest": DIGEST},
+                        {
+                            "name": LLAMA,
+                            "digest": DIGEST
+                            if case == "substituted_digest"
+                            else PINS[LLAMA],
+                        },
+                    ]
+                }
+            )
+        expected = json.loads(request_body(PAYLOAD))
+        assert json.loads(req.content) == {**expected, "model": LLAMA}
+        return wire(
+            {**envelope(STOP), "model": MODEL if case == "wrong_reply_model" else LLAMA}
+        )
+
+    adapter = Ollama(True, httpx.MockTransport(handle), model=LLAMA)
+    if case == "valid":
+        assert (await adapter.decide(PAYLOAD)).proposal.decision.tool == "stop"
+    else:
+        with pytest.raises(AdapterFailure) as failure:
+            await adapter.decide(PAYLOAD)
+        if case == "substituted_digest":
+            assert failure.value.category == "digest_mismatch" and requests == [
+                "/api/tags"
+            ]
+        else:
+            assert (
+                failure.value.category == "invalid_model_response"
+                and failure.value.uncertain
+            )
+
+
+def test_backend_only_model_configuration(monkeypatch: pytest.MonkeyPatch) -> None:
+    from backend.api import InvestigationOptions
+    from pydantic import ValidationError
+
+    for key in ("model", "model_tag", "endpoint"):
+        with pytest.raises(ValidationError):
+            InvestigationOptions.model_validate({"decision_mode": "llm", key: LLAMA})
+    assert InvestigationOptions().decision_mode == "deterministic"
+    monkeypatch.setenv("OPSPILOT_MODEL_TAG", LLAMA)
+    assert Settings.from_env().model_tag == LLAMA
+    monkeypatch.setenv("OPSPILOT_MODEL_TAG", "unapproved")
+    with pytest.raises(ValueError, match="Unapproved"):
+        Settings.from_env()
+    with pytest.raises(ValueError, match="Unapproved"):
+        Ollama(True, model="unapproved")
 
 
 @pytest.mark.parametrize(
@@ -256,7 +317,8 @@ async def test_rejections(case: str) -> None:
     assert "private" not in str(exc.value)
 
 
-def test_all_prompt_variants_fit_pinned_template() -> None:
+@pytest.mark.parametrize("model", [MODEL, LLAMA])
+def test_all_prompt_variants_fit_pinned_template(model: str) -> None:
     for category in ("intermittent_timeout", "persistent_failure", "unspecified"):
         for status in (None, "healthy", "unhealthy"):
             for fresh in ("fresh", "stale", "unavailable"):
@@ -268,7 +330,7 @@ def test_all_prompt_variants_fit_pinned_template() -> None:
                     health=status,
                     freshness=fresh,
                 )
-                body = json.loads(request_body(data))
+                body = json.loads(request_body(data, model))
                 text = "".join(m["content"] for m in body["messages"])
                 assert len(text.encode()) + 128 + 128 < 2048
                 assert body["options"] == {

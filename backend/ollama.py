@@ -22,6 +22,11 @@ from .decisions import (
 ROOT = "http://127.0.0.1:11434"
 MODEL = "qwen3:4b-instruct-2507-q4_K_M"
 DIGEST = "0edcdef34593eac1aa2be9c7d06c432dcf81945adca5eca2f27662c18f168ba0"
+LLAMA = "llama3.2:3b-instruct-q4_K_M"
+PINS = {
+    MODEL: DIGEST,
+    LLAMA: "a80c4f17acd55265feec403c7aef86be0c25983ab279d83f3bcd3abbcb5b8b72",
+}
 SYSTEM = (
     "Choose one allowed action using the synthetic evidence. Each diagnostic read costs "
     "time and one of two reads. Use a read only when it can resolve a specific uncertainty. "
@@ -71,7 +76,9 @@ def reject_constant(value: str) -> None:
     raise ValueError("Invalid JSON constant")
 
 
-def request_body(payload: DecisionInput) -> bytes:
+def request_body(payload: DecisionInput, model: str = MODEL) -> bytes:
+    if model not in PINS:
+        raise ValueError("Unapproved local model")
     user = payload.model_dump_json()
     # Pinned template, one system and one user message, no tools or history.
     # Byte-level BPE needs at most one token per UTF-8 byte. Allow extra
@@ -79,7 +86,7 @@ def request_body(payload: DecisionInput) -> bytes:
     rendered = f"<|im_start|>system\n{SYSTEM}\n\n<|im_end|>\n<|im_start|>user\n{user}<|im_end|>\n<|im_start|>assistant\n"
     body = json.dumps(
         {
-            "model": MODEL,
+            "model": model,
             "messages": [
                 {"role": "system", "content": SYSTEM},
                 {"role": "user", "content": user},
@@ -95,7 +102,9 @@ def request_body(payload: DecisionInput) -> bytes:
         },
         separators=(",", ":"),
     ).encode()
-    if len(rendered.encode()) + 16 + 128 > 2048 or len(body) > 8192:
+    # The Llama header/date template adds fixed text around these same two messages.
+    margin = 256 if model == LLAMA else 16
+    if len(rendered.encode()) + margin + 128 > 2048 or len(body) > 8192:
         raise AdapterFailure("request_too_large")
     return body
 
@@ -107,8 +116,16 @@ class Ollama:
     version = "local-decision-v4"
 
     def __init__(
-        self, enabled: bool, transport: httpx.AsyncBaseTransport | None = None
+        self,
+        enabled: bool,
+        transport: httpx.AsyncBaseTransport | None = None,
+        *,
+        model: str = MODEL,
     ) -> None:
+        if model not in PINS:
+            raise ValueError("Unapproved local model")
+        self.model = model
+        self.digest = PINS[model]
         self.enabled = enabled
         self.transport = transport
 
@@ -134,10 +151,10 @@ class Ollama:
                 entries = decode(response.content)["models"]
                 if not isinstance(entries, list):
                     raise ValueError
-                matches = [m for m in entries if m["name"] == MODEL]
+                matches = [m for m in entries if m["name"] == self.model]
                 if not matches:
                     raise AdapterFailure("model_missing")
-                if len(matches) != 1 or matches[0]["digest"] != DIGEST:
+                if len(matches) != 1 or matches[0]["digest"] != self.digest:
                     raise AdapterFailure("digest_mismatch")
         except httpx.HTTPError:
             raise AdapterFailure("ollama_unavailable") from None
@@ -146,7 +163,7 @@ class Ollama:
 
     async def decide(self, payload: DecisionInput) -> Reply:
         await self.ready()
-        body = request_body(payload)
+        body = request_body(payload, self.model)
         terminal = False
         metrics = Measurements()
         try:
@@ -163,7 +180,7 @@ class Ollama:
                 ):
                     raise ValueError
                 data = decode(response.content)
-                terminal = data.get("model") == MODEL and data.get("done") is True
+                terminal = data.get("model") == self.model and data.get("done") is True
                 fields = {
                     "model",
                     "message",

@@ -212,6 +212,8 @@ Session inspection exposes the earlier of idle and absolute expiry. Active brows
 
 ## M6A local decision boundary
 
+The backend resolves `OPSPILOT_MODEL_TAG` against a fixed tag-to-manifest mapping. The adapter checks the local catalog before each decision, sends the selected tag to the fixed loopback endpoint, verifies the reply identity and records the tag and digest with the run. Operator availability additionally requires runtime approval for that identity. The offline test doubles and the explicitly invoked comparison harness can exercise evaluation candidates. The browser submits only the decision mode. [Adapter](../backend/ollama.py) · [Backend configuration](../backend/config.py) · [Final comparison protocol](M6A_FINAL_COMPARISON.md)
+
 The Windows FastAPI worker owns one investigator and one optional async adapter. The existing graph still selects, validates, executes a read through MCP and concludes. A LangChain runnable wraps the selected adapter. Only the local branch sends the minimized `DecisionInput` to HTTPX. It contains the service, allowed actions, coarse symptom category, bounded recurrence, observed outcome, health and freshness. The local projector reduces the operator's description to enum values before building the request. The MCP client and recovery executor receive no model credentials or model-generated authority. [Graph](../backend/investigator.py) · [Decision types and projection](../backend/decisions.py) · [Recurrence vocabulary](../backend/recurrence.py)
 
 1. Insert the run and its mode in one transaction. Reserve an ordinal before calling the adapter. A local reservation also acquires the single durable generation slot. Release the database writer before network I/O.
