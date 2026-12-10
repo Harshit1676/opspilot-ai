@@ -1,0 +1,49 @@
+{"model":"qwen3:4b-instruct-2507-q4_K_M","digest":"0edcdef34593eac1aa2be9c7d06c432dcf81945adca5eca2f27662c18f168ba0","version":"0.40.21","harness_sha256":"10881f1daa341ad73a48d0b5665fd6b254136f5294be376f0b3f35e42393f150"}
+{"case":"snapshot","variant":"original","residency":"cold","expected":"stop","started":"2026-12-08T08:42:47.737753+00:00"}
+{"case":"snapshot","variant":"original","residency":"cold","seconds":8.859,"response":"{\"decision\": {\"arguments\": {}, \"tool\": \"stop\"}}","valid_json":true,"validated_action":"stop","prompt_tokens":86,"generated_tokens":15}
+{"case":"snapshot","variant":"original","residency":"warm","expected":"stop","started":"2026-12-08T08:42:56.598893+00:00"}
+{"case":"snapshot","variant":"original","residency":"warm","seconds":1.438,"response":"{\"decision\": {\"arguments\": {}, \"tool\": \"stop\"}}","valid_json":true,"validated_action":"stop","prompt_tokens":86,"generated_tokens":15}
+{"case":"snapshot","variant":"reversed","residency":"cold","expected":"stop","started":"2026-12-08T08:42:58.284966+00:00"}
+{"case":"snapshot","variant":"reversed","residency":"cold","seconds":5.75,"response":"{\"decision\": {\"arguments\": {}, \"tool\": \"stop\"}}","valid_json":true,"validated_action":"stop","prompt_tokens":86,"generated_tokens":15}
+{"case":"snapshot","variant":"reversed","residency":"warm","expected":"stop","started":"2026-12-08T08:43:04.037253+00:00"}
+{"case":"snapshot","variant":"reversed","residency":"warm","seconds":1.422,"response":"{\"decision\": {\"arguments\": {}, \"tool\": \"stop\"}}","valid_json":true,"validated_action":"stop","prompt_tokens":86,"generated_tokens":15}
+{"case":"snapshot","variant":"enum","residency":"cold","expected":"stop","started":"2026-12-08T08:43:05.663872+00:00"}
+{"case":"snapshot","variant":"enum","residency":"cold","seconds":5.0,"response":"{\"action\": \"stop\"}","valid_json":true,"validated_action":"stop","prompt_tokens":86,"generated_tokens":7}
+{"case":"snapshot","variant":"enum","residency":"warm","expected":"stop","started":"2026-12-08T08:43:10.665292+00:00"}
+{"case":"snapshot","variant":"enum","residency":"warm","seconds":0.656,"response":"{\"action\": \"stop\"}","valid_json":true,"validated_action":"stop","prompt_tokens":86,"generated_tokens":7}
+{"case":"history","variant":"reversed","residency":"cold","expected":"get_recent_events","started":"2026-12-08T08:43:11.521409+00:00"}
+{"case":"history","variant":"reversed","residency":"cold","seconds":7.313,"response":"{\"decision\": {\"arguments\": {\"limit\": 4, \"service_id\": \"order-service\"}, \"tool\": \"get_recent_events\"}}","valid_json":true,"validated_action":"get_recent_events","prompt_tokens":92,"generated_tokens":30}
+{"case":"history","variant":"reversed","residency":"warm","expected":"get_recent_events","started":"2026-12-08T08:43:18.837426+00:00"}
+{"case":"history","variant":"reversed","residency":"warm","seconds":2.75,"response":"{\"decision\": {\"arguments\": {\"limit\": 4, \"service_id\": \"order-service\"}, \"tool\": \"get_recent_events\"}}","valid_json":true,"validated_action":"get_recent_events","prompt_tokens":92,"generated_tokens":30}
+{"case":"history","variant":"enum","residency":"cold","expected":"get_recent_events","started":"2026-12-08T08:43:21.770009+00:00"}
+{"case":"history","variant":"enum","residency":"cold","seconds":5.5,"response":"{\"action\": \"get_recent_events\"}","valid_json":true,"validated_action":"get_recent_events","prompt_tokens":92,"generated_tokens":9}
+{"case":"history","variant":"enum","residency":"warm","expected":"get_recent_events","started":"2026-12-08T08:43:27.279282+00:00"}
+{"case":"history","variant":"enum","residency":"warm","seconds":0.797,"response":"{\"action\": \"get_recent_events\"}","valid_json":true,"validated_action":"get_recent_events","prompt_tokens":92,"generated_tokens":9}
+{"case":"history","variant":"original","residency":"cold","expected":"get_recent_events","started":"2026-12-08T08:43:28.266502+00:00"}
+{"case":"history","variant":"original","residency":"cold","seconds":7.188,"response":"{\"decision\": {\"arguments\": {\"limit\": 4, \"service_id\": \"order-service\"}, \"tool\": \"get_recent_events\"}}","valid_json":true,"validated_action":"get_recent_events","prompt_tokens":92,"generated_tokens":30}
+{"case":"history","variant":"original","residency":"warm","expected":"get_recent_events","started":"2026-12-08T08:43:35.456436+00:00"}
+{"case":"history","variant":"original","residency":"warm","seconds":2.75,"response":"{\"decision\": {\"arguments\": {\"limit\": 4, \"service_id\": \"order-service\"}, \"tool\": \"get_recent_events\"}}","valid_json":true,"validated_action":"get_recent_events","prompt_tokens":92,"generated_tokens":30}
+{"case":"archive","variant":"enum","residency":"cold","expected":"get_recent_events","started":"2026-12-08T08:43:38.380650+00:00"}
+{"case":"archive","variant":"enum","residency":"cold","seconds":5.218,"response":"{\"action\": \"get_recent_events\"}","valid_json":true,"validated_action":"get_recent_events","prompt_tokens":87,"generated_tokens":9}
+{"case":"archive","variant":"enum","residency":"warm","expected":"get_recent_events","started":"2026-12-08T08:43:43.604873+00:00"}
+{"case":"archive","variant":"enum","residency":"warm","seconds":0.954,"response":"{\"action\":\"get_recent_events\" }","valid_json":true,"validated_action":"get_recent_events","prompt_tokens":87,"generated_tokens":10}
+{"case":"archive","variant":"original","residency":"cold","expected":"get_recent_events","started":"2026-12-08T08:43:44.706787+00:00"}
+{"case":"archive","variant":"original","residency":"cold","seconds":6.844,"response":"{\"decision\": {\"arguments\": {\"limit\": 4, \"service_id\": \"order-service\"}, \"tool\": \"get_recent_events\"}}","valid_json":true,"validated_action":"get_recent_events","prompt_tokens":87,"generated_tokens":30}
+{"case":"archive","variant":"original","residency":"warm","expected":"get_recent_events","started":"2026-12-08T08:43:51.555057+00:00"}
+{"case":"archive","variant":"original","residency":"warm","seconds":2.765,"response":"{\"decision\": {\"arguments\": {\"limit\": 4, \"service_id\": \"order-service\"}, \"tool\": \"get_recent_events\"}}","valid_json":true,"validated_action":"get_recent_events","prompt_tokens":87,"generated_tokens":30}
+{"case":"archive","variant":"reversed","residency":"cold","expected":"get_recent_events","started":"2026-12-08T08:43:54.504099+00:00"}
+{"case":"archive","variant":"reversed","residency":"cold","seconds":7.265,"response":"{\"decision\": {\"arguments\": {\"limit\": 4, \"service_id\": \"order-service\"}, \"tool\": \"get_recent_events\"}}","valid_json":true,"validated_action":"get_recent_events","prompt_tokens":87,"generated_tokens":30}
+{"case":"archive","variant":"reversed","residency":"warm","expected":"get_recent_events","started":"2026-12-08T08:44:01.770322+00:00"}
+{"case":"archive","variant":"reversed","residency":"warm","seconds":2.953,"response":"{\"decision\": {\"arguments\": {\"limit\": 4, \"service_id\": \"order-service\"}, \"tool\": \"get_recent_events\"}}","valid_json":true,"validated_action":"get_recent_events","prompt_tokens":87,"generated_tokens":30}
+{"case":"complete","variant":"original","residency":"cold","expected":"stop","started":"2026-12-08T08:44:04.940626+00:00"}
+{"case":"complete","variant":"original","residency":"cold","seconds":6.766,"response":"{\"decision\": {\"arguments\": {}, \"tool\": \"stop\"}}","valid_json":true,"validated_action":"stop","prompt_tokens":83,"generated_tokens":15}
+{"case":"complete","variant":"original","residency":"warm","expected":"stop","started":"2026-12-08T08:44:11.705563+00:00"}
+{"case":"complete","variant":"original","residency":"warm","seconds":1.547,"response":"{\"decision\": {\"arguments\": {}, \"tool\": \"stop\"}}","valid_json":true,"validated_action":"stop","prompt_tokens":83,"generated_tokens":15}
+{"case":"complete","variant":"reversed","residency":"cold","expected":"stop","started":"2026-12-08T08:44:13.434799+00:00"}
+{"case":"complete","variant":"reversed","residency":"cold","seconds":6.14,"response":"{\"decision\": {\"arguments\": {}, \"tool\": \"stop\"}}","valid_json":true,"validated_action":"stop","prompt_tokens":83,"generated_tokens":15}
+{"case":"complete","variant":"reversed","residency":"warm","expected":"stop","started":"2026-12-08T08:44:19.569319+00:00"}
+{"case":"complete","variant":"reversed","residency":"warm","seconds":1.594,"response":"{\"decision\": {\"arguments\": {}, \"tool\": \"stop\"}}","valid_json":true,"validated_action":"stop","prompt_tokens":83,"generated_tokens":15}
+{"case":"complete","variant":"enum","residency":"cold","expected":"stop","started":"2026-12-08T08:44:21.336146+00:00"}
+{"case":"complete","variant":"enum","residency":"cold","seconds":5.078,"response":"{\"action\": \"stop\"}","valid_json":true,"validated_action":"stop","prompt_tokens":83,"generated_tokens":7}
+{"case":"complete","variant":"enum","residency":"warm","expected":"stop","started":"2026-12-08T08:44:26.408900+00:00"}
+{"case":"complete","variant":"enum","residency":"warm","seconds":0.672,"response":"{\"action\": \"stop\"}","valid_json":true,"validated_action":"stop","prompt_tokens":83,"generated_tokens":7}

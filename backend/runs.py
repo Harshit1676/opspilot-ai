@@ -31,3 +31,4 @@ class Run(BaseModel):
     status: Literal["running", "completed", "failed", "interrupted"]
     evidence: list[Evidence]
     conclusion: Conclusion | None
+    decision_metadata: dict | None = None

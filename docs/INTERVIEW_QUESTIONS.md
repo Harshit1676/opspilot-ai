@@ -55,3 +55,14 @@ Use a concrete incident from the demo when answering. Each advanced question ask
 | Intermediate | UI correctness | What happens if an old incident fetch resolves after navigation or a revision changes during confirmation? |
 | Advanced | Reports and recovery | How can a report honestly contain an applied receipt and unresolved recovery? Which database row authorizes the claim that the repair took effect? |
 | Advanced | Testing | How would you prove an evidence event arrived before POST completion and that reconnect did not duplicate it in the DOM? |
+
+## M6A decision adapter
+
+| Difficulty | Topic | Question |
+| --- | --- | --- |
+| Foundation | Quantization | What does Q4_K_M change, and why can a 2.5 GB download require more than 2.5 GB of runtime RAM? |
+| Foundation | Measurement | Which counters distinguish loading the weights from generating tokens? How would you report a missing counter and zero API charge? |
+| Intermediate | Data minimization | Which fields reach the model when the operator supplies an instruction in the symptom? Where are raw input and model prose excluded? |
+| Intermediate | Structured output | Give an example of a schema-valid decision that the graph must reject. Which database rows distinguish a choice from an observation? |
+| Advanced | Cancellation | What happens if the API dies after the daemon accepts a request? Explain the slot, startup reconciliation, and evidence required before another generation. |
+| Advanced | Portability | Which contract would a hosted adapter have to satisfy? Which additional privacy and spending decisions would hosting introduce? |

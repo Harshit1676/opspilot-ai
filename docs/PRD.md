@@ -7,7 +7,7 @@ A student operator should be able to demonstrate why a service failed, what evid
 | ID | Capability | Review gate using synthetic data |
 | --- | --- | --- |
 | F1 | Create and track incidents | Submit a title, symptom and configured service ID. Retrieve the same ID and status after restart. Reject unknown services. |
-| F2 | LLM-driven investigation | Given a symptom, the investigator requests an observation and uses its result when choosing the next step. Record the requested tool and reason. |
+| F2 | LLM-driven investigation | Given a symptom, the investigator requests an observation and uses its result when choosing the next step. Record the proposed action, its disposition and any validation failure. The evidence-based conclusion records the diagnostic reason. |
 | F3 | Dynamic diagnostic selection | Give the investigator health and recent-event tools. Two scripted scenarios exercise different valid choices. Reject invented tool names and invalid arguments. |
 | F4 | Custom MCP servers | Discover the diagnostic tools from a configured server using the MCP Python SDK. Validate structured responses. An unavailable server produces a visible failure event. |
 | F5 | Evidence-based root cause analysis | For a seeded demo fault, cite evidence IDs that support the diagnosis. With conflicting or missing evidence, record uncertainty and request review. |
@@ -141,3 +141,11 @@ Acceptance requires live evidence before the investigation POST finishes, replay
 The dashboard summary returns counts for every persisted recovery state in `recoveries_by_state`, including zero counts. A pending proposal may have expired since the last write. Decision controls require a live connection, current recovery data and an unexpired revision. Passive reads leave the session idle deadline unchanged. Session-authenticated reads and POSTs advertise the effective deadline in `X-OpsPilot-Session-Expires`. A rejected CSRF check cannot extend it.
 
 Each new report uses snapshot format 2. It records the saving principal, each committed event through the cutoff in order, approval attribution, receipts and verification evidence. The one-MiB limit covers the entire serialized snapshot. An oversized save returns 413 without allocating a stored version. Reading or resubmitting an older format-1 report returns null timeline and saver with an explicit missing-history explanation. Report version numbers remain incident-local and independent of snapshot format.
+
+## M6A investigation decisions
+
+An authenticated `POST /api/v1/incidents/{id}/investigations` accepts an optional JSON object with one field, `decision_mode`, either `deterministic` (default) or `llm` (explicit local opt-in). Bodyless requests and the M2 health-only route use the offline policy. Existing browser Origin, session and CSRF checks apply. A disabled local mode returns 409. Authenticated `GET /api/v1/local-model` checks readiness without generating text. With local mode enabled, a started run returns its recorded terminal state even when the provider fails.
+
+The model may select health or stop initially, then recent events with limit four or stop after validated health. Two completed reads or any diagnostic failure end selection. A supported diagnosis requires committed unhealthy health plus fresh corroborating database-fault events for the same service and no contradictory database event. A decision alone cannot support a diagnosis or authorize a repair.
+
+Acceptance includes explicit per-run selection, strict loopback contract and full digest checks, bounded reads, cancellation, restart without replay, zero provider requests in deterministic mode, historical report readability and separately attributable model measurements. Runtime budgets are two decisions, two reads, 30 seconds per decision and 75 seconds per local investigation. Deterministic investigations keep their eight-second limit. The deployment target for model API spending is ₹0. Real CPU performance and model quality require a separate measured acceptance run.

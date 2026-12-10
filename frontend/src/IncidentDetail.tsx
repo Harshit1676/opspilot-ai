@@ -98,6 +98,38 @@ export function Evidence({ item }: { item: z.infer<typeof run> }) {
           )}
         </>
       )}
+      {item.decision_metadata ? (
+        <details>
+          <summary>
+            {item.decision_metadata.mode === "llm"
+              ? "Local inference — no API charge"
+              : "Deterministic policy"}{" "}
+            · decisions
+          </summary>
+          {item.decision_metadata.model && (
+            <p>
+              {item.decision_metadata.model} · pinned digest{" "}
+              <code>{item.decision_metadata.digest}</code>
+            </p>
+          )}
+          <ol>
+            {item.decision_metadata.decisions.map((d) => (
+              <li key={d.ordinal}>
+                {d.action ?? "Decision"} · {d.disposition}
+                {d.failure && " · " + d.failure}
+                {d.latency_ms != null && " · " + d.latency_ms + " ms"}
+                {d.prompt_tokens != null && " · input tokens " + d.prompt_tokens}
+                {d.generated_tokens != null && " · generated tokens " + d.generated_tokens}
+                {d.load_ns != null && " · load " + Math.round(d.load_ns / 1e6) + " ms"}
+                {d.generation_ns != null &&
+                  " · generation " + Math.round(d.generation_ns / 1e6) + " ms"}
+              </li>
+            ))}
+          </ol>
+        </details>
+      ) : (
+        <p>Legacy investigation · decision metadata unavailable</p>
+      )}
       {item.evidence.map((ev) => (
         <details key={ev.evidence_id} id={"e-" + ev.evidence_id}>
           <summary>
@@ -115,6 +147,22 @@ export function Evidence({ item }: { item: z.infer<typeof run> }) {
 
 export function IncidentDetail({ id, csrf }: { id: string; csrf: string }) {
   const path = "/incidents/" + id;
+  const [mode, setMode] = useState<"deterministic" | "llm">("deterministic");
+  const [availability, setAvailability] = useState("checking");
+  useEffect(() => {
+    if (mode !== "llm") return;
+    const controller = new AbortController();
+    api("/local-model", z.object({ status: z.string(), model: z.string() }), {
+      signal: controller.signal,
+    })
+      .then((value) => {
+        if (!controller.signal.aborted) setAvailability(value.status);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setAvailability("unavailable");
+      });
+    return () => controller.abort();
+  }, [mode]);
   const [item, setItem] = useState<Incident | null>(null),
     [entries, setEntries] = useState<Entry[]>([]),
     [link, setLink] = useState("Connecting");
@@ -233,9 +281,35 @@ export function IncidentDetail({ id, csrf }: { id: string; csrf: string }) {
           </div>
           <p>{item.symptom}</p>
           <p>Opened {stamp(item.created_at)}</p>
+          <label>
+            Investigation mode{" "}
+            <select
+              value={mode}
+              disabled={busy}
+              onChange={(e) => {
+                setAvailability("checking");
+                setMode(e.target.value === "llm" ? "llm" : "deterministic");
+              }}
+            >
+              <option value="deterministic">Deterministic</option>
+              <option value="llm">Local model</option>
+            </select>
+          </label>
+          {mode === "llm" && <p role="status">Local model · {availability.replaceAll("_", " ")}</p>}
           <button
-            disabled={busy}
-            onClick={() => act(() => api(path + "/investigations", run, mutation(csrf, {})), true)}
+            disabled={busy || (mode === "llm" && availability !== "available")}
+            onClick={() => {
+              setMode("deterministic");
+              void act(
+                () =>
+                  api(
+                    path + "/investigations",
+                    run,
+                    mutation(csrf, mode === "llm" ? { decision_mode: mode } : {}),
+                  ),
+                true,
+              );
+            }}
           >
             {busy ? "Working…" : "Start investigation"}
           </button>
@@ -403,6 +477,9 @@ export function IncidentDetail({ id, csrf }: { id: string; csrf: string }) {
               <p key={r.run_id}>
                 <strong>{r.conclusion?.outcome ?? r.status}</strong> ·{" "}
                 {r.conclusion?.reason.replaceAll("_", " ")} · {r.evidence.length} evidence records
+                {r.decision_metadata?.mode === "llm" &&
+                  " · Local inference — no API charge · " + r.decision_metadata.model}
+                {r.decision_metadata?.mode === "deterministic" && " · Deterministic policy"}
               </p>
             ))}
             {saved.recoveries.map((r) => (

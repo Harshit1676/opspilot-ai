@@ -124,3 +124,62 @@ Local verification passed 169 backend tests, 28 frontend tests and two offline C
 | Stop diagnostics after repair | `eb9624cc-9ec3-417b-905d-72f7de9398ed` | 17 | Applied receipt, two unavailable probes, unresolved | 1 / 1 |
 
 All six live workflow and restart steps passed. Each incident stayed open, delivered evidence while the investigation was pending, resumed SSE from sequence 3 and reopened report version 1 with its original single event and saver. Target counts came directly from each isolated target database. After cleanup, Docker label queries returned zero containers, networks, volumes and images for all three demo projects.
+
+## M6A local diagnostic decisions · December 7, 2026
+
+M5 PR #6 merged at `cc3bb6f2aa62e992fda1110b15826255fa145e7b`. Its approved baseline was 169 backend, 28 frontend and two offline Chromium tests. [M5 main CI](https://github.com/Harshit1676/opspilot-ai/actions/runs/47678823721)
+
+M6A adds explicit per-run local model selection, a fixed loopback adapter with a pinned digest, a durable decision record and a generation reservation. Investigation history and newly saved reports attribute decisions separately from MCP evidence. The deterministic default, M2 health route and M4 recovery authority retain their contracts. The v4 upgrade and repeated startup tests preserved existing report bytes, left historical decision metadata absent, passed SQLite foreign-key checks and retained an interrupted generation reservation.
+
+| Mock decision trace | Observed outcome |
+| --- | --- |
+| Healthy → stop | One read, unresolved with `healthy_at_probe` |
+| Healthy → recent events | Two reads, unresolved with `healthy_at_probe` |
+| Unhealthy → recent database-fault event | Two reads, supported with cited `synthetic_database_unreachable` evidence |
+| Unhealthy → stop | One read, unresolved with `insufficient_evidence` |
+| Recent events first / health twice | Invalid order with zero reads / duplicate rejected after one committed read |
+| Slow second decision | Clipped to the remaining run deadline, first observation retained, second local generation blocked |
+
+On Windows, 209 backend, 31 frontend and two offline Chromium tests passed. These include all six preregistered benchmark fixtures exercised with mocked model responses. TypeScript, the production build, pip check, Ruff and diff whitespace checks passed. Vite reported the two existing third-party Zod annotation warnings. The project dependency manifests and Compose configuration were unchanged.
+
+Environment inspection found Python 3.11.9, no installed Ollama executable or running daemon, about 3.23 GiB free RAM, 35.5 GiB free on C: and 129 GiB on D:. Registry metadata supplied the pinned manifest and chat template. Installation, weight download and real inference were deferred for separate approval. CPU placement, disconnect behavior, memory pressure, real latency and model quality are unmeasured. The [acceptance protocol](LEARNING_NOTES.md#m6a-local-acceptance-protocol) lists the measurements and pass criteria.
+
+### M6A hardware acceptance · December 7–8, 2026
+
+After installation approval, Ollama 0.40.21 ran the pinned Qwen3 model on the Windows CPU with external model-registry HTTP access blocked. The reviewed adapter rejected all 12 native envelopes. The working-tree correction validates the native cached-token counter and constrains decoding to the current read or stop. The graph continues to validate independently. Cold and warm repeat runs produced 24 accepted decisions, 12 correct diagnoses and 10 correct action sequences. Both healthy runs consumed an unnecessary events read. The preregistered gate failed. The real-model dashboard saved both modes and replayed its stream. Cancellation preserved committed evidence, retained the generation slot and required verified shutdown. Windows refusal timing led to a five-second shutdown-probe limit. The final offline suite passed 216 backend, 31 frontend and two Chromium tests. All changes remain local for review. [Acceptance report and screenshots](M6A_LOCAL_ACCEPTANCE.md) · [Measurements](m6a-local-measurements.json)
+
+### M6A prompt correction · December 8, 2026
+
+Verified the actual sanitized messages for ordinary and intermittent symptoms. Froze prompt `local-decision-v3` and four new holdout descriptions before inference. The single revision explained when an additional read resolves uncertainty and what it costs. The model still chose health followed by events for all 20 completed investigations. JSON and schema validity were 40/40. Action sequences matched 10/12 original and 4/8 holdout expectations. All 20 final diagnoses matched, with zero unsupported diagnoses across 18 negative runs. Six extra reads kept the verdict at **FAIL**. The scorer retained one interrupted warm measurement separately and repeated it once with the same frozen inputs. The dedicated local daemon was stopped after evaluation. Hosted API expenditure was ₹0.
+
+The full offline suite passed 221 backend, 31 frontend and two Chromium tests, including the original 249 checks. The five new cases cover projection/choice preservation and scoring all four holdouts. TypeScript, the production build, pip check, Ruff and whitespace checks passed. Vite emitted the two existing Zod annotation warnings. [Complete matrix and limitations](M6A_LOCAL_ACCEPTANCE.md#v3-results) · [Per-decision evidence](m6a-prompt-v3-measurements.json)
+
+### M6A decision failure isolation · December 8, 2026
+
+All three decoder representations followed both direct instructions in every trial (24/24). Retained the existing phase schemas. The bounded recurrence vocabulary identified all 15 synthetic projection labels, including three periodic faults missed by the existing category. Prompt v4 refers to that field. All 12 original investigations passed. Ten of 12 fresh holdout investigations passed; the ambiguous ticket consumed an unnecessary events read cold and warm. Diagnoses matched in 24/24. Every generation completed, all decisions passed validation, and the acceptance database ended with zero reserved slots. The model was unloaded. Keep the overall verdict at **FAIL** pending independent review. [Protocol, reliability, timings and memory](M6A_DECISION_ISOLATION.md)
+
+The offline suite passed 243 backend tests, 31 frontend tests and two Chromium tests (276 total). TypeScript, production build, pip check, whitespace and Ruff E4/E7/E9/F checks passed. The installed Ruff's broader rules reported the same five findings on the parent versions of the affected files (three import-order and two exception-style findings). The build emitted its existing two Zod annotation warnings. No external inference was performed.
+
+### M6A final local comparison
+
+Both verified model identities ran the same frozen v4 policy. Qwen matched 39/44 sequences and Llama 28/44. All 87 completed investigations had correct diagnoses. One Qwen warm residency check interrupted the attempt before inference. Neither model passed the full gate. The backend keeps operator model mode disabled. Validation passed 257 backend, 31 frontend and two offline Chromium tests, TypeScript checking, the production build and pip check. [Protocol, measurements and decision](M6A_FINAL_COMPARISON.md)
+
+### M6A finalization and classroom handoff (December 10, 2026)
+
+Finalized the experimental Ollama integration at the existing evaluation boundary. Qwen matched 39/44 sequences and Llama matched 28/44. All 87 completed investigations produced the expected diagnosis; one Qwen warm attempt stopped before inference. Neither model passed. Deterministic investigations remain supported and neither pin has operator runtime approval. Hosted inference remains disabled at INR 0 development budget.
+
+Reviewed the three Windows batch launchers, their Python helper, the classroom Compose override, guide and two rehearsal screenshots. Verified startup by absolute batch path, generation of a private pairing code, production dashboard availability and both MCP gateways. All three containers came up using the cached image. The existing fixture was healthy with one effect and one receipt. Stop preserved the fixture and control database. The earlier full classroom recovery rehearsal is documented separately.
+
+Validation passed 257 backend, 31 frontend and two Chromium tests (290 total), TypeScript checking, production build, npm dependency tree checks, pip check and Git whitespace checks. The build retained its two third-party Zod annotation warnings. Credential-pattern checks covered reachable blobs, repository files, the frontend build and OCR of the two classroom screenshots. These scans cannot rule out every secret format. The [Gemini proposal](ARCHITECTURE.md#future-gemini-adapter-design) is design-only; no credentials or hosted model calls were used.
+
+### M6A independent review corrections (December 10, 2026)
+
+On `fe226c2`, an authenticated Chromium workspace kept its timeline stream open while `stop.bat` ran. The launcher exited with status 1 after 35.81 seconds. The stop marker and three running containers remained until the tab closed. The classroom server now signals streams to finish and rejects new writes and streams with HTTP 503 during shutdown. A request-scoped dependency waits through approved recovery background work. Uvicorn's five-second fallback starts after admitted writes finish. A launcher timeout retains the live backend's marker and containers for a later stop attempt.
+
+Startup checks the backend listener and the project's published TCP bindings for both MCP gateways before using them. Failed startup rolls back services created or started by that attempt and preserves target volumes. In a live check, unrelated listeners on 8000, 8001 and 8002 each survived a refused startup. A second successful launch reused the three existing container IDs. The model admission correction adds direct authenticated API tests for both pinned models with the real empty runtime allowlist and local enable flag. Both requests returned 409 with zero outbound transport calls. Default investigations completed using deterministic evidence.
+
+Two corrected launcher rehearsals stopped in 6.53 and 7.02 seconds with the incident tab still open. These times include batch startup and Compose teardown. Both cleared the marker, left zero running project containers, and restarted with the original incident. The server logs showed zero Uvicorn timeout cancellations. Reset cancellation and explicit confirmation used disposable projects. The final rehearsal left zero project containers, networks or volumes, and the existing classroom control database checksum was identical before and after. A separate offline test paused delivery of the recovery receipt after the target committed its effect. Shutdown closed SSE and rejected new work while the recovery remained dispatch-reserved. Releasing the receipt allowed fresh verification and resolution with exactly one effect and one receipt.
+
+Windows validation passed 272 backend tests (15 new), 31 frontend tests and two offline Chromium tests, 305 total. TypeScript, production build, pip check and Ruff E4/E7/E9/F passed. Independent review counted six pre-existing extended Ruff findings and one new B904 in the classroom launcher's startup error handler. The publication correction explicitly chains the backend-still-running error to the original startup exception, preserving its cause for troubleshooting. Vite retained its two Zod annotation warnings. Both models retain their original evaluation verdicts. Hosted API expenditure was ₹0.
+
+Git whitespace checks passed. The pre-commit credential scan found no pattern matches across 277 reachable historical blobs, 111 repository files, the dashboard build and OCR of both classroom screenshots. The prohibited-file scan passed across the index and reachable historical paths.

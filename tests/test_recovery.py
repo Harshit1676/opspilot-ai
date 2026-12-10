@@ -1,5 +1,6 @@
 """M4 boundary tests use real SDK sessions, generated signing keys and disposable databases."""
 
+import asyncio
 import json
 import secrets
 import sqlite3
@@ -208,6 +209,47 @@ def test_api_access_and_operator_binding(rig: Rig) -> None:
     with pytest.raises(ValueError, match="identity"):
         Recovery(rig.store, " ", rig.service.authority, rig.service.client, rig.service.diagnostic)
     assert rig.counts() == (0, 0)
+
+
+@pytest.mark.anyio
+async def test_shutdown_drains_approved_recovery_and_sse(rig: Rig, monkeypatch: pytest.MonkeyPatch) -> None:
+    app = create_app(rig.settings)
+    app.state.recovery = rig.service
+    path = f"/api/v1/incidents/{rig.incident}"
+    auth = {"Authorization": "Bearer " + rig.settings.token}
+    decision = {"revision": 1, "digest": rig.snapshot()["digest"], "decision": "approve"}
+    decisions = f"{path}/recoveries/{rig.pid}/decisions"
+    committed, release = asyncio.Event(), asyncio.Event()
+    async with rig.connected(), app.router.lifespan_context(app), httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://local", headers=auth,
+    ) as api:
+        exchange = rig.service.client.call
+
+        async def pending_reply(execution_id: UUID, grant: str | None = None) -> Receipt | None:
+            receipt = await exchange(execution_id, grant)
+            committed.set()
+            await release.wait()
+            return receipt
+
+        monkeypatch.setattr(rig.service.client, "call", pending_reply)
+        stream = asyncio.create_task(api.get(path + "/events"))
+        approval = asyncio.create_task(api.post(decisions, json=decision))
+        try:
+            await asyncio.wait_for(committed.wait(), 3)
+            assert app.state.stream_count == 1
+            drain = asyncio.create_task(app.state.shutdown.drain())
+            await app.state.shutdown.stopping.wait()
+            assert ": connected" in (await asyncio.wait_for(stream, 2)).text
+            assert app.state.stream_count == 0 and not drain.done()
+            assert rig.snapshot()["state"] == "dispatch_reserved" and rig.counts() == (1, 1)
+            assert (await api.get(path + "/events")).status_code == 503
+            assert (await api.post(path + "/investigations")).status_code == 503
+            assert (await api.post(decisions, json=decision)).status_code == 503
+        finally:
+            release.set()
+        assert (await approval).status_code == 202
+        await asyncio.wait_for(drain, 2)
+        assert rig.snapshot()["state"] == "resolved" and rig.counts() == (1, 1)
 
 
 def test_approval_and_intent_are_one_transaction(rig: Rig) -> None:
@@ -803,7 +845,7 @@ def test_migration_from_populated_v2_is_additive(rig: Rig, tmp_path: Path) -> No
         IncidentRepository(path).initialize()
         with connection(path) as db:
             assert db.execute("PRAGMA foreign_keys").fetchone() == (1,)
-            assert db.execute("PRAGMA user_version").fetchone() == (4,)
+            assert db.execute("PRAGMA user_version").fetchone() == (5,)
             assert db.execute("PRAGMA foreign_key_check").fetchall() == []
             assert [db.execute(f"SELECT * FROM {n}").fetchall() for n in names] == before
     assert rig.counts() == (0, 0)

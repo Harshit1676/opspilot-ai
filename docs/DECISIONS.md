@@ -58,7 +58,7 @@ Proposals for milestone review, 2026-12-02.
 ## Assumptions and review questions
 
 - One student operates a loopback-only installation with synthetic data. Which symptom and fixture should anchor the public walkthrough? The proposed first case is a seeded unhealthy flag.
-- Which model provider, cost ceiling and retention period should the demo use? Confirm before introducing provider credentials or storing live responses.
+- M6A selects a local-only provider and ₹0 API budget. Hosted provider eligibility, cost limits and retention remain open for any future deployment.
 - The license notice reserves rights. Changing the project license requires explicit owner approval.
 
 ## M5 approved design and implementation choices
@@ -77,3 +77,10 @@ Proposals for milestone review, 2026-12-02.
 - Fetch a bounded timeline tail and its cursor together during reset. Follow it with authoritative history reads and reconnect from the captured cursor so concurrent commits can still be replayed. Three resets without cursor progress bound repeated requests when a client cannot decode the server's contract.
 - Keep authorization in the existing decision transaction. A browser timer makes expiry visible without mutating historical data. A stale recovery read temporarily costs the operator the ability to confirm, while preserving the reviewed revision and the server's authority.
 - Count stored recovery states separately from incident status. Retain both the target receipt and the independent probe outcome so an operator can explain an applied effect with unavailable verification.
+
+## M6A provider and authority
+
+- Select the Q4_K_M quantization of Qwen3-4B-Instruct-2507 for a separately approved CPU trial on the 16 GB laptop. Four-bit quantization reduces weight storage and can change selection quality. Runtime working memory also includes context, compute buffers and the OS. The 2.5 GB artifact size alone cannot establish usable latency or RAM headroom. The weights carry Apache-2.0 terms and are distributed separately by their publishers. [Model card](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507) · [Ollama artifact](https://ollama.com/library/qwen3:4b-instruct-2507-q4_K_M)
+- Keep deterministic mode as the default and use existing HTTPX, Pydantic and LangChain dependencies for explicit local decisions. The adapter returns a closed choice and optional measurements. Gemini, OpenRouter, OpenAI, Azure OpenAI and Grok are future candidates subject to separate approval of eligibility, price, retention and data handling. A future adapter must implement the same decision interface and validation boundaries. Hosted billing would require its own controls. M6A stores local counters and reserves no money.
+- Use 30 seconds per model decision and 75 seconds total as provisional CPU ceilings, with at most two decisions and two reads. The previous four- and twenty-second proposal had no measurements on this CPU. Fail closed on ambiguous termination. Trading local availability for a trusted operator reset avoids assuming an HTTP disconnect killed an inference worker. Hardware acceptance will determine whether the budgets are practical.
+- Validate schema and ordering in the application even with Ollama structured output. A syntactically valid choice may still be unsupported by the current evidence. Only durable diagnostic evidence determines the outcome. Persist normalized actions, latency and available counters. Raw model responses, raw prompts and hidden reasoning have no place in the audit log.

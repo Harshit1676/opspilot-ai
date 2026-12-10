@@ -114,6 +114,8 @@ def incidents(request: Request, cursor: str | None = None, limit: Limit = 25) ->
 
 
 def run_detail(db: sqlite3.Connection, row: dict) -> dict:
+    from .decision_store import metadata
+    row["decision_metadata"] = metadata(db, row["run_id"])
     row["conclusion"] = json.loads(row["conclusion"]) if row["conclusion"] else None
     row["evidence"] = [
         json.loads(r[0])
@@ -292,7 +294,7 @@ async def events(incident_id: UUID, request: Request) -> StreamingResponse:
         heartbeat = time.monotonic()
         try:
             yield ": connected\n\n"
-            while not await request.is_disconnected():
+            while not app.shutdown.stopping.is_set() and not await request.is_disconnected():
                 try:
                     items = read(cursor)
                 except ApiError:

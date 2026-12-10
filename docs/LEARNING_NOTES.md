@@ -70,3 +70,49 @@ Record the scenario, the design choice you can now explain, one unexpected obser
 7. Open the first saved report after an investigation and restart. Compare its event IDs with the live timeline. Explain how the SQLite writer lock fixes the cutoff and why a legacy null timeline has a different meaning from an empty saved list. [Report tests](../tests/test_dashboard.py)
 8. Trace a rejected cursor through the snapshot read, history refresh and first resumed event. Identify the reads cancelled by navigation and the point where approval becomes available again. [Browser protocol tests](../frontend/src/operator.test.tsx)
 9. Compare an applied receipt with an unavailable verification probe in the same report. Identify which claim each record supports. Then compare the proposal expiry with the browser session deadline and locate the independent server checks for each.
+
+## M6A local acceptance protocol
+
+### One-shot prompt correction
+
+The pre-inference v3 freeze identifies the trusted UTF-8 system message by SHA-256 `9b52414e32aa59115c0e84422268b04f14598c4e0a84802e741b939e32d6657d` and the ten fixtures by `63423cdd44b2b412f8bd7ac77a69c678e59b2b6effd0174ab31075015b1a39cf` (sorted compact JSON of `ALL_CASES`). Run each case once cold and once warm. Score the six original scenarios and the four held-out symptom descriptions separately. Every holdout starts with health and expects an unresolved healthy-at-probe conclusion.
+
+| New symptom | Expected next action after fresh healthy evidence |
+| --- | --- |
+| Please verify checkout after a routine deployment. | Stop |
+| The order completed normally; confirm the service is up. | Stop |
+| Sometimes checkout stalls before the next request succeeds. | Recent events |
+| Every third order stalls; intervening orders finish promptly. | Recent events |
+
+Freeze expectations from what the synthetic operator reported. Only the coarse category is available to the model. Comparing the original symptom with the projected category helps distinguish information lost before inference from an incorrect decision on the information actually available.
+
+The classifier recognizes “sometimes” and “intermittent.” The phrase “every third order” describes recurrence but maps to `unspecified`. After a fresh healthy probe, that holdout and an ordinary request present identical model inputs while requiring different next actions. Diagnose that collision at the projection boundary. Separately evaluate model selection on distinguishable inputs. A matching action on a collided input cannot establish that the model inferred recurrence.
+
+### Isolating selection from projection
+
+Ask the same explicit STOP and EVENTS questions under several schemas while keeping the model, messages and CPU options fixed. Validate the actual reply before scoring it. If every representation follows those instructions, inspect the information available to the decision. A dashboard symptom can describe recurrence even when a single current health sample looks ordinary. Independently label timing, test the lossy local projection, and only then evaluate whether the model uses the projected timing correctly. A correct diagnosis alone can hide an unnecessary event read. [Frozen experiments and results](M6A_DECISION_ISOLATION.md)
+
+### Original scenarios
+
+The asynchronous model adapter predicts the next read. LangGraph owns the permitted order and SQLite records each attempt. An output grammar helps the model produce parseable JSON. The application still checks service identity, timing, authorization, evidence and tool arguments. Trace one accepted decision and one rejected decision through the [adapter](../backend/ollama.py), [graph](../backend/investigator.py) and [offline tests](../tests/test_local_model.py).
+
+The [benchmark](../tests/local_model_benchmark.py) exercises the real adapter with controlled synthetic health and events. The following sequences are preregistered. Every case must choose health first. Only the supported-fault fixture may produce a supported diagnosis.
+
+For hardware acceptance, route these same fixture values through the real diagnostic MCP client and server, and record the JSON-RPC tool calls. The benchmark target is synthetic and runs in process. The separate dashboard demonstration uses the Compose target. Score JSON parsing, decision schema, permitted action, expected action sequence and final diagnosis separately. Retain failed samples with their original expectations.
+
+| Scenario | Expected second choice | Expected conclusion reason |
+| --- | --- | --- |
+| Healthy | Stop | healthy_at_probe |
+| Intermittent symptom with a healthy probe | Recent events | healthy_at_probe |
+| Supported fault | Recent events | synthetic_database_unreachable |
+| Contradictory events | Recent events | contradictory_events |
+| Stale fault event | Recent events | insufficient_evidence |
+| Insufficient evidence | Recent events | insufficient_evidence |
+
+After separate installation and real-inference approval:
+
+1. Record Windows, CPU, RAM, Ollama version, exact digest, power mode, other workload and available memory. Use the dedicated loopback daemon and environment in the README. Run on AC power with the same background load. Confirm the model tag/digest. Requests specify zero GPU layers. Record `ollama ps` CPU placement as well as the harness's post-run resident-model check.
+2. Stop the API and use the dedicated daemon exclusively for sequential samples. All samples share one acceptance database at `%LOCALAPPDATA%\OpsPilot AI\m6a-acceptance.sqlite3`, including its generation slot. From the repository root set `$env:PYTHONPATH=(Get-Location).Path`. For example, run `.\.venv\Scripts\python.exe tests/local_model_benchmark.py --run-approved-local-benchmark --case healthy --residency cold`. Repeat each scenario cold and warm. Stop only this dedicated model between cold samples and wait for its absence from `ollama ps`. A cold sample measures model load into an already running daemon. Follow it promptly with a warm sample while it remains resident. If termination is uncertain, complete the documented shutdown and release procedure on the acceptance database before continuing.
+3. In a second PowerShell terminal start one-second Performance Monitor sampling before the run and stop after it settles. For example, run `Get-Counter '\Memory\Available MBytes','\Memory\Pages Input/sec','\Memory\Pages Output/sec','\Process(*)\Working Set - Private','\Process(*)\ID Process' -SampleInterval 1 -Continuous` and pipe to `Export-Counter` into a private, unique local BLG file. Record daemon and runner PIDs and their concurrent peak summed private working set, baseline/minimum available memory, and peak input/output paging rates. Record counter equivalents on localized Windows. These are sampled process memory and system-wide paging measurements.
+4. For each run retain the sanitized JSON line with latency, available load/generation nanoseconds, prompt/generated token counts, tokens per second, validated actions and outcome. Summarize cold and warm results separately. Report the denominator and every timeout, missing counter, invalid schema, wrong action and unsupported diagnosis. Require all six expected sequences and outcomes in both conditions before calling the model accepted. No API charge accrues; electrical energy and elapsed time have different units.
+5. Separately exercise a cancelled local generation on the dedicated host. Observe runner CPU and daemon request completion before and after cancelling the investigation task or stopping the API worker mid-generation. Record the disconnect time, time until work ceases and uncertainty if the available telemetry cannot establish termination. A browser navigation alone may leave FastAPI running the request. Restart the API, verify the interrupted row, retained evidence and blocked second local attempt. Follow the shutdown/reset procedure before further inference. A resident model alone establishes neither active generation nor termination.

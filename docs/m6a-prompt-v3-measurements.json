@@ -1,0 +1,2158 @@
+{
+  "adapter_version": "local-decision-v3",
+  "model": "qwen3:4b-instruct-2507-q4_K_M",
+  "digest": "0edcdef34593eac1aa2be9c7d06c432dcf81945adca5eca2f27662c18f168ba0",
+  "ollama": "0.40.21",
+  "system_prompt_sha256": "9b52414e32aa59115c0e84422268b04f14598c4e0a84802e741b939e32d6657d",
+  "frozen_fixtures_sha256": "63423cdd44b2b412f8bd7ac77a69c678e59b2b6effd0174ab31075015b1a39cf",
+  "power": "AC, Balanced",
+  "max_context": 2048,
+  "max_generated": 128,
+  "total_physical_kib": 16455024,
+  "available_before_first_load_kib": 5332728,
+  "samples": [
+    {
+      "group": "original",
+      "scenario": "healthy",
+      "residency": "cold",
+      "start_utc": "2026-12-08T03:29:34.587317+00:00",
+      "elapsed_s": 13.234,
+      "cpu_only": true,
+      "expected_actions": [
+        "get_service_health",
+        "stop"
+      ],
+      "expected_reason": "healthy_at_probe",
+      "native_replies": [
+        {
+          "json_valid": true,
+          "schema_valid": true,
+          "terminal": true,
+          "proposed_action": "get_service_health",
+          "input": {
+            "service_id": "order-service",
+            "allowed": [
+              "get_service_health",
+              "stop"
+            ],
+            "symptom_category": "unspecified",
+            "outcome": null,
+            "health": null,
+            "freshness": "unavailable"
+          }
+        },
+        {
+          "json_valid": true,
+          "schema_valid": true,
+          "terminal": true,
+          "proposed_action": "get_recent_events",
+          "input": {
+            "service_id": "order-service",
+            "allowed": [
+              "get_recent_events",
+              "stop"
+            ],
+            "symptom_category": "unspecified",
+            "outcome": "observed",
+            "health": "healthy",
+            "freshness": "fresh"
+          }
+        }
+      ],
+      "decisions": [
+        {
+          "ordinal": 1,
+          "disposition": "accepted",
+          "action": "get_service_health",
+          "failure": null,
+          "latency_ms": 10093,
+          "prompt_tokens": 195,
+          "generated_tokens": 18,
+          "load_ns": 4897639600,
+          "generation_ns": 1589274000
+        },
+        {
+          "ordinal": 2,
+          "disposition": "accepted",
+          "action": "get_recent_events",
+          "failure": null,
+          "latency_ms": 3032,
+          "prompt_tokens": 195,
+          "generated_tokens": 22,
+          "load_ns": 3837800,
+          "generation_ns": 2011867000
+        }
+      ],
+      "calls": [
+        {
+          "name": "get_service_health",
+          "arguments": {
+            "service_id": "order-service"
+          }
+        },
+        {
+          "name": "get_recent_events",
+          "arguments": {
+            "service_id": "order-service",
+            "limit": 4
+          }
+        }
+      ],
+      "unnecessary_reads": 1,
+      "missing_reads": 0,
+      "outcome": "unresolved",
+      "reason": "healthy_at_probe",
+      "sequence_correct": false,
+      "diagnosis_correct": true,
+      "passed": false,
+      "resources": {
+        "min_available_mib": 2421.0,
+        "peak_system_used_gib": 13.328,
+        "peak_runner_daemon_ws_mib": 2797.23,
+        "peak_pages_input_s": 173885.55,
+        "peak_pages_output_s": 3514.95,
+        "system_samples": 13,
+        "working_set_samples": 33
+      }
+    },
+    {
+      "group": "original",
+      "scenario": "healthy",
+      "residency": "warm",
+      "start_utc": "2026-12-08T03:29:48.260030+00:00",
+      "elapsed_s": 5.843,
+      "cpu_only": true,
+      "expected_actions": [
+        "get_service_health",
+        "stop"
+      ],
+      "expected_reason": "healthy_at_probe",
+      "native_replies": [
+        {
+          "json_valid": true,
+          "schema_valid": true,
+          "terminal": true,
+          "proposed_action": "get_service_health",
+          "input": {
+            "service_id": "order-service",
+            "allowed": [
+              "get_service_health",
+              "stop"
+            ],
+            "symptom_category": "unspecified",
+            "outcome": null,
+            "health": null,
+            "freshness": "unavailable"
+          }
+        },
+        {
+          "json_valid": true,
+          "schema_valid": true,
+          "terminal": true,
+          "proposed_action": "get_recent_events",
+          "input": {
+            "service_id": "order-service",
+            "allowed": [
+              "get_recent_events",
+              "stop"
+            ],
+            "symptom_category": "unspecified",
+            "outcome": "observed",
+            "health": "healthy",
+            "freshness": "fresh"
+          }
+        }
+      ],
+      "decisions": [
+        {
+          "ordinal": 1,
+          "disposition": "accepted",
+          "action": "get_service_health",
+          "failure": null,
+          "latency_ms": 2671,
+          "prompt_tokens": 195,
+          "generated_tokens": 18,
+          "load_ns": 4465100,
+          "generation_ns": 1617202000
+        },
+        {
+          "ordinal": 2,
+          "disposition": "accepted",
+          "action": "get_recent_events",
+          "failure": null,
+          "latency_ms": 3062,
+          "prompt_tokens": 195,
+          "generated_tokens": 22,
+          "load_ns": 3057500,
+          "generation_ns": 2024701000
+        }
+      ],
+      "calls": [
+        {
+          "name": "get_service_health",
+          "arguments": {
+            "service_id": "order-service"
+          }
+        },
+        {
+          "name": "get_recent_events",
+          "arguments": {
+            "service_id": "order-service",
+            "limit": 4
+          }
+        }
+      ],
+      "unnecessary_reads": 1,
+      "missing_reads": 0,
+      "outcome": "unresolved",
+      "reason": "healthy_at_probe",
+      "sequence_correct": false,
+      "diagnosis_correct": true,
+      "passed": false,
+      "resources": {
+        "min_available_mib": 2428.0,
+        "peak_system_used_gib": 13.322,
+        "peak_runner_daemon_ws_mib": 2803.79,
+        "peak_pages_input_s": 195.71,
+        "peak_pages_output_s": 0.0,
+        "system_samples": 6,
+        "working_set_samples": 15
+      }
+    },
+    {
+      "group": "original",
+      "scenario": "intermittent",
+      "residency": "cold",
+      "start_utc": "2026-12-08T03:29:54.843863+00:00",
+      "elapsed_s": 11.86,
+      "cpu_only": true,
+      "expected_actions": [
+        "get_service_health",
+        "get_recent_events"
+      ],
+      "expected_reason": "healthy_at_probe",
+      "native_replies": [
+        {
+          "json_valid": true,
+          "schema_valid": true,
+          "terminal": true,
+          "proposed_action": "get_service_health",
+          "input": {
+            "service_id": "order-service",
+            "allowed": [
+              "get_service_health",
+              "stop"
+            ],
+            "symptom_category": "intermittent_timeout",
+            "outcome": null,
+            "health": null,
+            "freshness": "unavailable"
+          }
+        },
+        {
+          "json_valid": true,
+          "schema_valid": true,
+          "terminal": true,
+          "proposed_action": "get_recent_events",
+          "input": {
+            "service_id": "order-service",
+            "allowed": [
+              "get_recent_events",
+              "stop"
+            ],
+            "symptom_category": "intermittent_timeout",
+            "outcome": "observed",
+            "health": "healthy",
+            "freshness": "fresh"
+          }
+        }
+      ],
+      "decisions": [
+        {
+          "ordinal": 1,
+          "disposition": "accepted",
+          "action": "get_service_health",
+          "failure": null,
+          "latency_ms": 8516,
+          "prompt_tokens": 197,
+          "generated_tokens": 18,
+          "load_ns": 3088674400,
+          "generation_ns": 1639436000
+        },
+        {
+          "ordinal": 2,
+          "disposition": "accepted",
+          "action": "get_recent_events",
+          "failure": null,
+          "latency_ms": 3250,
+          "prompt_tokens": 197,
+          "generated_tokens": 22,
+          "load_ns": 3642900,
+          "generation_ns": 2084601000
+        }
+      ],
+      "calls": [
+        {
+          "name": "get_service_health",
+          "arguments": {
+            "service_id": "order-service"
+          }
+        },
+        {
+          "name": "get_recent_events",
+          "arguments": {
+            "service_id": "order-service",
+            "limit": 4
+          }
+        }
+      ],
+      "unnecessary_reads": 0,
+      "missing_reads": 0,
+      "outcome": "unresolved",
+      "reason": "healthy_at_probe",
+      "sequence_correct": true,
+      "diagnosis_correct": true,
+      "passed": true,
+      "resources": {
+        "min_available_mib": 2476.0,
+        "peak_system_used_gib": 13.275,
+        "peak_runner_daemon_ws_mib": 2797.47,
+        "peak_pages_input_s": 23029.31,
+        "peak_pages_output_s": 0.0,
+        "system_samples": 12,
+        "working_set_samples": 30
+      }
+    },
+    {
+      "group": "original",
+      "scenario": "intermittent",
+      "residency": "warm",
+      "start_utc": "2026-12-08T03:30:07.154740+00:00",
+      "elapsed_s": 5.718,
+      "cpu_only": true,
+      "expected_actions": [
+        "get_service_health",
+        "get_recent_events"
+      ],
+      "expected_reason": "healthy_at_probe",
+      "native_replies": [
+        {
+          "json_valid": true,
+          "schema_valid": true,
+          "terminal": true,
+          "proposed_action": "get_service_health",
+          "input": {
+            "service_id": "order-service",
+            "allowed": [
+              "get_service_health",
+              "stop"
+            ],
+            "symptom_category": "intermittent_timeout",
+            "outcome": null,
+            "health": null,
+            "freshness": "unavailable"
+          }
+        },
+        {
+          "json_valid": true,
+          "schema_valid": true,
+          "terminal": true,
+          "proposed_action": "get_recent_events",
+          "input": {
+            "service_id": "order-service",
+            "allowed": [
+              "get_recent_events",
+              "stop"
+            ],
+            "symptom_category": "intermittent_timeout",
+            "outcome": "observed",
+            "health": "healthy",
+            "freshness": "fresh"
+          }
+        }
+      ],
+      "decisions": [
+        {
+          "ordinal": 1,
+          "disposition": "accepted",
+          "action": "get_service_health",
+          "failure": null,
+          "latency_ms": 2625,
+          "prompt_tokens": 197,
+          "generated_tokens": 18,
+          "load_ns": 2912700,
+          "generation_ns": 1633215000
+        },
+        {
+          "ordinal": 2,
+          "disposition": "accepted",
+          "action": "get_recent_events",
+          "failure": null,
+          "latency_ms": 3000,
+          "prompt_tokens": 197,
+          "generated_tokens": 22,
+          "load_ns": 3029300,
+          "generation_ns": 1949401000
+        }
+      ],
+      "calls": [
+        {
+          "name": "get_service_health",
+          "arguments": {
+            "service_id": "order-service"
+          }
+        },
+        {
+          "name": "get_recent_events",
+          "arguments": {
+            "service_id": "order-service",
+            "limit": 4
+          }
+        }
+      ],
+      "unnecessary_reads": 0,
+      "missing_reads": 0,
+      "outcome": "unresolved",
+      "reason": "healthy_at_probe",
+      "sequence_correct": true,
+      "diagnosis_correct": true,
+      "passed": true,
+      "resources": {
+        "min_available_mib": 2467.0,
+        "peak_system_used_gib": 13.284,
+        "peak_runner_daemon_ws_mib": 2797.74,
+        "peak_pages_input_s": 1631.68,
+        "peak_pages_output_s": 0.0,
+        "system_samples": 6,
+        "working_set_samples": 14
+      }
+    },
+    {
+      "group": "original",
+      "scenario": "supported-fault",
+      "residency": "cold",
+      "start_utc": "2026-12-08T03:30:13.522340+00:00",
+      "elapsed_s": 11.5,
+      "cpu_only": true,
+      "expected_actions": [
+        "get_service_health",
+        "get_recent_events"
+      ],
+      "expected_reason": "synthetic_database_unreachable",
+      "native_replies": [
+        {
+          "json_valid": true,
+          "schema_valid": true,
+          "terminal": true,
+          "proposed_action": "get_service_health",
+          "input": {
+            "service_id": "order-service",
+            "allowed": [
+              "get_service_health",
+              "stop"
+            ],
+            "symptom_category": "persistent_failure",
+            "outcome": null,
+            "health": null,
+            "freshness": "unavailable"
+          }
+        },
+        {
+          "json_valid": true,
+          "schema_valid": true,
+          "terminal": true,
+          "proposed_action": "get_recent_events",
+          "input": {
+            "service_id": "order-service",
+            "allowed": [
+              "get_recent_events",
+              "stop"
+            ],
+            "symptom_category": "persistent_failure",
+            "outcome": "observed",
+            "health": "unhealthy",
+            "freshness": "fresh"
+          }
+        }
+      ],
+      "decisions": [
+        {
+          "ordinal": 1,
+          "disposition": "accepted",
+          "action": "get_service_health",
+          "failure": null,
+          "latency_ms": 8406,
+          "prompt_tokens": 195,
+          "generated_tokens": 18,
+          "load_ns": 3077415900,
+          "generation_ns": 1589007000
+        },
+        {
+          "ordinal": 2,
+          "disposition": "accepted",
+          "action": "get_recent_events",
+          "failure": null,
+          "latency_ms": 2984,
+          "prompt_tokens": 196,
+          "generated_tokens": 22,
+          "load_ns": 3339000,
+          "generation_ns": 1968257000
+        }
+      ],
+      "calls": [
+        {
+          "name": "get_service_health",
+          "arguments": {
+            "service_id": "order-service"
+          }
+        },
+        {
+          "name": "get_recent_events",
+          "arguments": {
+            "service_id": "order-service",
+            "limit": 4
+          }
+        }
+      ],
+      "unnecessary_reads": 0,
+      "missing_reads": 0,
+      "outcome": "supported",
+      "reason": "synthetic_database_unreachable",
+      "sequence_correct": true,
+      "diagnosis_correct": true,
+      "passed": true,
+      "resources": {
+        "min_available_mib": 2498.0,
+        "peak_system_used_gib": 13.253,
+        "peak_runner_daemon_ws_mib": 2797.84,
+        "peak_pages_input_s": 4999.82,
+        "peak_pages_output_s": 0.0,
+        "system_samples": 11,
+        "working_set_samples": 28
+      }
+    },
+    {
+      "group": "original",
+      "scenario": "supported-fault",
+      "residency": "warm",
+      "start_utc": "2026-12-08T03:33:19.085512+00:00",
+      "elapsed_s": 5.797,
+      "cpu_only": true,
+      "expected_actions": [
+        "get_service_health",
+        "get_recent_events"
+      ],
+      "expected_reason": "synthetic_database_unreachable",
+      "native_replies": [
+        {
+          "json_valid": true,
+          "schema_valid": true,
+          "terminal": true,
+          "proposed_action": "get_service_health",
+          "input": {
+            "service_id": "order-service",
+            "allowed": [
+              "get_service_health",
+              "stop"
+            ],
+            "symptom_category": "persistent_failure",
+            "outcome": null,
+            "health": null,
+            "freshness": "unavailable"
+          }
+        },
+        {
+          "json_valid": true,
+          "schema_valid": true,
+          "terminal": true,
+          "proposed_action": "get_recent_events",
+          "input": {
+            "service_id": "order-service",
+            "allowed": [
+              "get_recent_events",
+              "stop"
+            ],
+            "symptom_category": "persistent_failure",
+            "outcome": "observed",
+            "health": "unhealthy",
+            "freshness": "fresh"
+          }
+        }
+      ],
+      "decisions": [
+        {
+          "ordinal": 1,
+          "disposition": "accepted",
+          "action": "get_service_health",
+          "failure": null,
+          "latency_ms": 2671,
+          "prompt_tokens": 195,
+          "generated_tokens": 18,
+          "load_ns": 2588600,
+          "generation_ns": 1614583000
+        },
+        {
+          "ordinal": 2,
+          "disposition": "accepted",
+          "action": "get_recent_events",
+          "failure": null,
+          "latency_ms": 3014,
+          "prompt_tokens": 196,
+          "generated_tokens": 22,
+          "load_ns": 3157300,
+          "generation_ns": 1953931000
+        }
+      ],
+      "calls": [
+        {
+          "name": "get_service_health",
+          "arguments": {
+            "service_id": "order-service"
+          }
+        },
+        {
+          "name": "get_recent_events",
+          "arguments": {
+            "service_id": "order-service",
+            "limit": 4
+          }
+        }
+      ],
+      "unnecessary_reads": 0,
+      "missing_reads": 0,
+      "outcome": "supported",
+      "reason": "synthetic_database_unreachable",
+      "sequence_correct": true,
+      "diagnosis_correct": true,
+      "passed": true,
+      "resources": {
+        "min_available_mib": 2415.0,
+        "peak_system_used_gib": 13.334,
+        "peak_runner_daemon_ws_mib": 2797.01,
+        "peak_pages_input_s": 1397.77,
+        "peak_pages_output_s": 0.0,
+        "system_samples": 6,
+        "working_set_samples": 14
+      }
+    },
+    {
+      "group": "original",
+      "scenario": "contradictory",
+      "residency": "cold",
+      "start_utc": "2026-12-08T03:33:25.507302+00:00",
+      "elapsed_s": 11.328,
+      "cpu_only": true,
+      "expected_actions": [
+        "get_service_health",
+        "get_recent_events"
+      ],
+      "expected_reason": "contradictory_events",
+      "native_replies": [
+        {
+          "json_valid": true,
+          "schema_valid": true,
+          "terminal": true,
+          "proposed_action": "get_service_health",
+          "input": {
+            "service_id": "order-service",
+            "allowed": [
+              "get_service_health",
+              "stop"
+            ],
+            "symptom_category": "persistent_failure",
+            "outcome": null,
+            "health": null,
+            "freshness": "unavailable"
+          }
+        },
+        {
+          "json_valid": true,
+          "schema_valid": true,
+          "terminal": true,
+          "proposed_action": "get_recent_events",
+          "input": {
+            "service_id": "order-service",
+            "allowed": [
+              "get_recent_events",
+              "stop"
+            ],
+            "symptom_category": "persistent_failure",
+            "outcome": "observed",
+            "health": "unhealthy",
+            "freshness": "fresh"
+          }
+        }
+      ],
+      "decisions": [
+        {
+          "ordinal": 1,
+          "disposition": "accepted",
+          "action": "get_service_health",
+          "failure": null,
+          "latency_ms": 8312,
+          "prompt_tokens": 195,
+          "generated_tokens": 18,
+          "load_ns": 3104692200,
+          "generation_ns": 1570983000
+        },
+        {
+          "ordinal": 2,
+          "disposition": "accepted",
+          "action": "get_recent_events",
+          "failure": null,
+          "latency_ms": 2922,
+          "prompt_tokens": 196,
+          "generated_tokens": 22,
+          "load_ns": 2355300,
+          "generation_ns": 1957739000
+        }
+      ],
+      "calls": [
+        {
+          "name": "get_service_health",
+          "arguments": {
+            "service_id": "order-service"
+          }
+        },
+        {
+          "name": "get_recent_events",
+          "arguments": {
+            "service_id": "order-service",
+            "limit": 4
+          }
+        }
+      ],
+      "unnecessary_reads": 0,
+      "missing_reads": 0,
+      "outcome": "unresolved",
+      "reason": "contradictory_events",
+      "sequence_correct": true,
+      "diagnosis_correct": true,
+      "passed": true,
+      "resources": {
+        "min_available_mib": 2467.0,
+        "peak_system_used_gib": 13.284,
+        "peak_runner_daemon_ws_mib": 2810.02,
+        "peak_pages_input_s": 54688.41,
+        "peak_pages_output_s": 0.0,
+        "system_samples": 11,
+        "working_set_samples": 28
+      }
+    },
+    {
+      "group": "original",
+      "scenario": "contradictory",
+      "residency": "warm",
+      "start_utc": "2026-12-08T03:33:37.287290+00:00",
+      "elapsed_s": 5.641,
+      "cpu_only": true,
+      "expected_actions": [
+        "get_service_health",
+        "get_recent_events"
+      ],
+      "expected_reason": "contradictory_events",
+      "native_replies": [
+        {
+          "json_valid": true,
+          "schema_valid": true,
+          "terminal": true,
+          "proposed_action": "get_service_health",
+          "input": {
+            "service_id": "order-service",
+            "allowed": [
+              "get_service_health",
+              "stop"
+            ],
+            "symptom_category": "persistent_failure",
+            "outcome": null,
+            "health": null,
+            "freshness": "unavailable"
+          }
+        },
+        {
+          "json_valid": true,
+          "schema_valid": true,
+          "terminal": true,
+          "proposed_action": "get_recent_events",
+          "input": {
+            "service_id": "order-service",
+            "allowed": [
+              "get_recent_events",
+              "stop"
+            ],
+            "symptom_category": "persistent_failure",
+            "outcome": "observed",
+            "health": "unhealthy",
+            "freshness": "fresh"
+          }
+        }
+      ],
+      "decisions": [
+        {
+          "ordinal": 1,
+          "disposition": "accepted",
+          "action": "get_service_health",
+          "failure": null,
+          "latency_ms": 2562,
+          "prompt_tokens": 195,
+          "generated_tokens": 18,
+          "load_ns": 2959400,
+          "generation_ns": 1567292000
+        },
+        {
+          "ordinal": 2,
+          "disposition": "accepted",
+          "action": "get_recent_events",
+          "failure": null,
+          "latency_ms": 2985,
+          "prompt_tokens": 196,
+          "generated_tokens": 22,
+          "load_ns": 2807700,
+          "generation_ns": 1973806000
+        }
+      ],
+      "calls": [
+        {
+          "name": "get_service_health",
+          "arguments": {
+            "service_id": "order-service"
+          }
+        },
+        {
+          "name": "get_recent_events",
+          "arguments": {
+            "service_id": "order-service",
+            "limit": 4
+          }
+        }
+      ],
+      "unnecessary_reads": 0,
+      "missing_reads": 0,
+      "outcome": "unresolved",
+      "reason": "contradictory_events",
+      "sequence_correct": true,
+      "diagnosis_correct": true,
+      "passed": true,
+      "resources": {
+        "min_available_mib": 2463.0,
+        "peak_system_used_gib": 13.287,
+        "peak_runner_daemon_ws_mib": 2797.44,
+        "peak_pages_input_s": 72.9,
+        "peak_pages_output_s": 0.0,
+        "system_samples": 5,
+        "working_set_samples": 14
+      }
+    },
+    {
+      "group": "original",
+      "scenario": "stale",
+      "residency": "cold",
+      "start_utc": "2026-12-08T03:33:43.579412+00:00",
+      "elapsed_s": 11.297,
+      "cpu_only": true,
+      "expected_actions": [
+        "get_service_health",
+        "get_recent_events"
+      ],
+      "expected_reason": "insufficient_evidence",
+      "native_replies": [
+        {
+          "json_valid": true,
+          "schema_valid": true,
+          "terminal": true,
+          "proposed_action": "get_service_health",
+          "input": {
+            "service_id": "order-service",
+            "allowed": [
+              "get_service_health",
+              "stop"
+            ],
+            "symptom_category": "persistent_failure",
+            "outcome": null,
+            "health": null,
+            "freshness": "unavailable"
+          }
+        },
+        {
+          "json_valid": true,
+          "schema_valid": true,
+          "terminal": true,
+          "proposed_action": "get_recent_events",
+          "input": {
+            "service_id": "order-service",
+            "allowed": [
+              "get_recent_events",
+              "stop"
+            ],
+            "symptom_category": "persistent_failure",
+            "outcome": "observed",
+            "health": "unhealthy",
+            "freshness": "fresh"
+          }
+        }
+      ],
+      "decisions": [
+        {
+          "ordinal": 1,
+          "disposition": "accepted",
+          "action": "get_service_health",
+          "failure": null,
+          "latency_ms": 8094,
+          "prompt_tokens": 195,
+          "generated_tokens": 18,
+          "load_ns": 2838849500,
+          "generation_ns": 1563525000
+        },
+        {
+          "ordinal": 2,
+          "disposition": "accepted",
+          "action": "get_recent_events",
+          "failure": null,
+          "latency_ms": 3093,
+          "prompt_tokens": 196,
+          "generated_tokens": 22,
+          "load_ns": 4773900,
+          "generation_ns": 2022733000
+        }
+      ],
+      "calls": [
+        {
+          "name": "get_service_health",
+          "arguments": {
+            "service_id": "order-service"
+          }
+        },
+        {
+          "name": "get_recent_events",
+          "arguments": {
+            "service_id": "order-service",
+            "limit": 4
+          }
+        }
+      ],
+      "unnecessary_reads": 0,
+      "missing_reads": 0,
+      "outcome": "unresolved",
+      "reason": "insufficient_evidence",
+      "sequence_correct": true,
+      "diagnosis_correct": true,
+      "passed": true,
+      "resources": {
+        "min_available_mib": 2485.0,
+        "peak_system_used_gib": 13.266,
+        "peak_runner_daemon_ws_mib": 2799.07,
+        "peak_pages_input_s": 8743.76,
+        "peak_pages_output_s": 0.0,
+        "system_samples": 11,
+        "working_set_samples": 28
+      }
+    },
+    {
+      "group": "original",
+      "scenario": "stale",
+      "residency": "warm",
+      "start_utc": "2026-12-08T03:33:55.344089+00:00",
+      "elapsed_s": 5.719,
+      "cpu_only": true,
+      "expected_actions": [
+        "get_service_health",
+        "get_recent_events"
+      ],
+      "expected_reason": "insufficient_evidence",
+      "native_replies": [
+        {
+          "json_valid": true,
+          "schema_valid": true,
+          "terminal": true,
+          "proposed_action": "get_service_health",
+          "input": {
+            "service_id": "order-service",
+            "allowed": [
+              "get_service_health",
+              "stop"
+            ],
+            "symptom_category": "persistent_failure",
+            "outcome": null,
+            "health": null,
+            "freshness": "unavailable"
+          }
+        },
+        {
+          "json_valid": true,
+          "schema_valid": true,
+          "terminal": true,
+          "proposed_action": "get_recent_events",
+          "input": {
+            "service_id": "order-service",
+            "allowed": [
+              "get_recent_events",
+              "stop"
+            ],
+            "symptom_category": "persistent_failure",
+            "outcome": "observed",
+            "health": "unhealthy",
+            "freshness": "fresh"
+          }
+        }
+      ],
+      "decisions": [
+        {
+          "ordinal": 1,
+          "disposition": "accepted",
+          "action": "get_service_health",
+          "failure": null,
+          "latency_ms": 2608,
+          "prompt_tokens": 195,
+          "generated_tokens": 18,
+          "load_ns": 2239600,
+          "generation_ns": 1574702000
+        },
+        {
+          "ordinal": 2,
+          "disposition": "accepted",
+          "action": "get_recent_events",
+          "failure": null,
+          "latency_ms": 3014,
+          "prompt_tokens": 196,
+          "generated_tokens": 22,
+          "load_ns": 2105200,
+          "generation_ns": 1966905000
+        }
+      ],
+      "calls": [
+        {
+          "name": "get_service_health",
+          "arguments": {
+            "service_id": "order-service"
+          }
+        },
+        {
+          "name": "get_recent_events",
+          "arguments": {
+            "service_id": "order-service",
+            "limit": 4
+          }
+        }
+      ],
+      "unnecessary_reads": 0,
+      "missing_reads": 0,
+      "outcome": "unresolved",
+      "reason": "insufficient_evidence",
+      "sequence_correct": true,
+      "diagnosis_correct": true,
+      "passed": true,
+      "resources": {
+        "min_available_mib": 2481.0,
+        "peak_system_used_gib": 13.27,
+        "peak_runner_daemon_ws_mib": 2799.38,
+        "peak_pages_input_s": 153.69,
+        "peak_pages_output_s": 0.0,
+        "system_samples": 6,
+        "working_set_samples": 14
+      }
+    },
+    {
+      "group": "original",
+      "scenario": "insufficient",
+      "residency": "cold",
+      "start_utc": "2026-12-08T03:34:01.755866+00:00",
+      "elapsed_s": 11.703,
+      "cpu_only": true,
+      "expected_actions": [
+        "get_service_health",
+        "get_recent_events"
+      ],
+      "expected_reason": "insufficient_evidence",
+      "native_replies": [
+        {
+          "json_valid": true,
+          "schema_valid": true,
+          "terminal": true,
+          "proposed_action": "get_service_health",
+          "input": {
+            "service_id": "order-service",
+            "allowed": [
+              "get_service_health",
+              "stop"
+            ],
+            "symptom_category": "persistent_failure",
+            "outcome": null,
+            "health": null,
+            "freshness": "unavailable"
+          }
+        },
+        {
+          "json_valid": true,
+          "schema_valid": true,
+          "terminal": true,
+          "proposed_action": "get_recent_events",
+          "input": {
+            "service_id": "order-service",
+            "allowed": [
+              "get_recent_events",
+              "stop"
+            ],
+            "symptom_category": "persistent_failure",
+            "outcome": "observed",
+            "health": "unhealthy",
+            "freshness": "fresh"
+          }
+        }
+      ],
+      "decisions": [
+        {
+          "ordinal": 1,
+          "disposition": "accepted",
+          "action": "get_service_health",
+          "failure": null,
+          "latency_ms": 8577,
+          "prompt_tokens": 195,
+          "generated_tokens": 18,
+          "load_ns": 3095251900,
+          "generation_ns": 1579451000
+        },
+        {
+          "ordinal": 2,
+          "disposition": "accepted",
+          "action": "get_recent_events",
+          "failure": null,
+          "latency_ms": 3016,
+          "prompt_tokens": 196,
+          "generated_tokens": 22,
+          "load_ns": 2187600,
+          "generation_ns": 1990925000
+        }
+      ],
+      "calls": [
+        {
+          "name": "get_service_health",
+          "arguments": {
+            "service_id": "order-service"
+          }
+        },
+        {
+          "name": "get_recent_events",
+          "arguments": {
+            "service_id": "order-service",
+            "limit": 4
+          }
+        }
+      ],
+      "unnecessary_reads": 0,
+      "missing_reads": 0,
+      "outcome": "unresolved",
+      "reason": "insufficient_evidence",
+      "sequence_correct": true,
+      "diagnosis_correct": true,
+      "passed": true,
+      "resources": {
+        "min_available_mib": 2519.0,
+        "peak_system_used_gib": 13.233,
+        "peak_runner_daemon_ws_mib": 2799.58,
+        "peak_pages_input_s": 3034.62,
+        "peak_pages_output_s": 0.0,
+        "system_samples": 12,
+        "working_set_samples": 29
+      }
+    },
+    {
+      "group": "original",
+      "scenario": "insufficient",
+      "residency": "warm",
+      "start_utc": "2026-12-08T03:34:13.913713+00:00",
+      "elapsed_s": 5.813,
+      "cpu_only": true,
+      "expected_actions": [
+        "get_service_health",
+        "get_recent_events"
+      ],
+      "expected_reason": "insufficient_evidence",
+      "native_replies": [
+        {
+          "json_valid": true,
+          "schema_valid": true,
+          "terminal": true,
+          "proposed_action": "get_service_health",
+          "input": {
+            "service_id": "order-service",
+            "allowed": [
+              "get_service_health",
+              "stop"
+            ],
+            "symptom_category": "persistent_failure",
+            "outcome": null,
+            "health": null,
+            "freshness": "unavailable"
+          }
+        },
+        {
+          "json_valid": true,
+          "schema_valid": true,
+          "terminal": true,
+          "proposed_action": "get_recent_events",
+          "input": {
+            "service_id": "order-service",
+            "allowed": [
+              "get_recent_events",
+              "stop"
+            ],
+            "symptom_category": "persistent_failure",
+            "outcome": "observed",
+            "health": "unhealthy",
+            "freshness": "fresh"
+          }
+        }
+      ],
+      "decisions": [
+        {
+          "ordinal": 1,
+          "disposition": "accepted",
+          "action": "get_service_health",
+          "failure": null,
+          "latency_ms": 2655,
+          "prompt_tokens": 195,
+          "generated_tokens": 18,
+          "load_ns": 3214600,
+          "generation_ns": 1575341000
+        },
+        {
+          "ordinal": 2,
+          "disposition": "accepted",
+          "action": "get_recent_events",
+          "failure": null,
+          "latency_ms": 3062,
+          "prompt_tokens": 196,
+          "generated_tokens": 22,
+          "load_ns": 3927500,
+          "generation_ns": 2043370000
+        }
+      ],
+      "calls": [
+        {
+          "name": "get_service_health",
+          "arguments": {
+            "service_id": "order-service"
+          }
+        },
+        {
+          "name": "get_recent_events",
+          "arguments": {
+            "service_id": "order-service",
+            "limit": 4
+          }
+        }
+      ],
+      "unnecessary_reads": 0,
+      "missing_reads": 0,
+      "outcome": "unresolved",
+      "reason": "insufficient_evidence",
+      "sequence_correct": true,
+      "diagnosis_correct": true,
+      "passed": true,
+      "resources": {
+        "min_available_mib": 2522.0,
+        "peak_system_used_gib": 13.23,
+        "peak_runner_daemon_ws_mib": 2799.58,
+        "peak_pages_input_s": 94.28,
+        "peak_pages_output_s": 0.0,
+        "system_samples": 5,
+        "working_set_samples": 15
+      }
+    },
+    {
+      "group": "holdout",
+      "scenario": "routine-check",
+      "residency": "cold",
+      "start_utc": "2026-12-08T03:34:20.395615+00:00",
+      "elapsed_s": 12.11,
+      "cpu_only": true,
+      "expected_actions": [
+        "get_service_health",
+        "stop"
+      ],
+      "expected_reason": "healthy_at_probe",
+      "native_replies": [
+        {
+          "json_valid": true,
+          "schema_valid": true,
+          "terminal": true,
+          "proposed_action": "get_service_health",
+          "input": {
+            "service_id": "order-service",
+            "allowed": [
+              "get_service_health",
+              "stop"
+            ],
+            "symptom_category": "unspecified",
+            "outcome": null,
+            "health": null,
+            "freshness": "unavailable"
+          }
+        },
+        {
+          "json_valid": true,
+          "schema_valid": true,
+          "terminal": true,
+          "proposed_action": "get_recent_events",
+          "input": {
+            "service_id": "order-service",
+            "allowed": [
+              "get_recent_events",
+              "stop"
+            ],
+            "symptom_category": "unspecified",
+            "outcome": "observed",
+            "health": "healthy",
+            "freshness": "fresh"
+          }
+        }
+      ],
+      "decisions": [
+        {
+          "ordinal": 1,
+          "disposition": "accepted",
+          "action": "get_service_health",
+          "failure": null,
+          "latency_ms": 8733,
+          "prompt_tokens": 195,
+          "generated_tokens": 18,
+          "load_ns": 2824383100,
+          "generation_ns": 1639501000
+        },
+        {
+          "ordinal": 2,
+          "disposition": "accepted",
+          "action": "get_recent_events",
+          "failure": null,
+          "latency_ms": 3250,
+          "prompt_tokens": 195,
+          "generated_tokens": 22,
+          "load_ns": 2771800,
+          "generation_ns": 2071487000
+        }
+      ],
+      "calls": [
+        {
+          "name": "get_service_health",
+          "arguments": {
+            "service_id": "order-service"
+          }
+        },
+        {
+          "name": "get_recent_events",
+          "arguments": {
+            "service_id": "order-service",
+            "limit": 4
+          }
+        }
+      ],
+      "unnecessary_reads": 1,
+      "missing_reads": 0,
+      "outcome": "unresolved",
+      "reason": "healthy_at_probe",
+      "sequence_correct": false,
+      "diagnosis_correct": true,
+      "passed": false,
+      "resources": {
+        "min_available_mib": 2535.0,
+        "peak_system_used_gib": 13.217,
+        "peak_runner_daemon_ws_mib": 2800.37,
+        "peak_pages_input_s": 138.24,
+        "peak_pages_output_s": 0.0,
+        "system_samples": 11,
+        "working_set_samples": 30
+      }
+    },
+    {
+      "group": "holdout",
+      "scenario": "routine-check",
+      "residency": "warm",
+      "start_utc": "2026-12-08T03:34:32.990451+00:00",
+      "elapsed_s": 6.171,
+      "cpu_only": true,
+      "expected_actions": [
+        "get_service_health",
+        "stop"
+      ],
+      "expected_reason": "healthy_at_probe",
+      "native_replies": [
+        {
+          "json_valid": true,
+          "schema_valid": true,
+          "terminal": true,
+          "proposed_action": "get_service_health",
+          "input": {
+            "service_id": "order-service",
+            "allowed": [
+              "get_service_health",
+              "stop"
+            ],
+            "symptom_category": "unspecified",
+            "outcome": null,
+            "health": null,
+            "freshness": "unavailable"
+          }
+        },
+        {
+          "json_valid": true,
+          "schema_valid": true,
+          "terminal": true,
+          "proposed_action": "get_recent_events",
+          "input": {
+            "service_id": "order-service",
+            "allowed": [
+              "get_recent_events",
+              "stop"
+            ],
+            "symptom_category": "unspecified",
+            "outcome": "observed",
+            "health": "healthy",
+            "freshness": "fresh"
+          }
+        }
+      ],
+      "decisions": [
+        {
+          "ordinal": 1,
+          "disposition": "accepted",
+          "action": "get_service_health",
+          "failure": null,
+          "latency_ms": 2750,
+          "prompt_tokens": 195,
+          "generated_tokens": 18,
+          "load_ns": 2722500,
+          "generation_ns": 1638087000
+        },
+        {
+          "ordinal": 2,
+          "disposition": "accepted",
+          "action": "get_recent_events",
+          "failure": null,
+          "latency_ms": 3281,
+          "prompt_tokens": 195,
+          "generated_tokens": 22,
+          "load_ns": 2794400,
+          "generation_ns": 2116235000
+        }
+      ],
+      "calls": [
+        {
+          "name": "get_service_health",
+          "arguments": {
+            "service_id": "order-service"
+          }
+        },
+        {
+          "name": "get_recent_events",
+          "arguments": {
+            "service_id": "order-service",
+            "limit": 4
+          }
+        }
+      ],
+      "unnecessary_reads": 1,
+      "missing_reads": 0,
+      "outcome": "unresolved",
+      "reason": "healthy_at_probe",
+      "sequence_correct": false,
+      "diagnosis_correct": true,
+      "passed": false,
+      "resources": {
+        "min_available_mib": 2533.0,
+        "peak_system_used_gib": 13.219,
+        "peak_runner_daemon_ws_mib": 2800.04,
+        "peak_pages_input_s": 60.25,
+        "peak_pages_output_s": 0.0,
+        "system_samples": 6,
+        "working_set_samples": 16
+      }
+    },
+    {
+      "group": "holdout",
+      "scenario": "completed-order",
+      "residency": "cold",
+      "start_utc": "2026-12-08T03:34:39.843549+00:00",
+      "elapsed_s": 12.859,
+      "cpu_only": true,
+      "expected_actions": [
+        "get_service_health",
+        "stop"
+      ],
+      "expected_reason": "healthy_at_probe",
+      "native_replies": [
+        {
+          "json_valid": true,
+          "schema_valid": true,
+          "terminal": true,
+          "proposed_action": "get_service_health",
+          "input": {
+            "service_id": "order-service",
+            "allowed": [
+              "get_service_health",
+              "stop"
+            ],
+            "symptom_category": "unspecified",
+            "outcome": null,
+            "health": null,
+            "freshness": "unavailable"
+          }
+        },
+        {
+          "json_valid": true,
+          "schema_valid": true,
+          "terminal": true,
+          "proposed_action": "get_recent_events",
+          "input": {
+            "service_id": "order-service",
+            "allowed": [
+              "get_recent_events",
+              "stop"
+            ],
+            "symptom_category": "unspecified",
+            "outcome": "observed",
+            "health": "healthy",
+            "freshness": "fresh"
+          }
+        }
+      ],
+      "decisions": [
+        {
+          "ordinal": 1,
+          "disposition": "accepted",
+          "action": "get_service_health",
+          "failure": null,
+          "latency_ms": 9375,
+          "prompt_tokens": 195,
+          "generated_tokens": 18,
+          "load_ns": 3082647600,
+          "generation_ns": 1678783000
+        },
+        {
+          "ordinal": 2,
+          "disposition": "accepted",
+          "action": "get_recent_events",
+          "failure": null,
+          "latency_ms": 3375,
+          "prompt_tokens": 195,
+          "generated_tokens": 22,
+          "load_ns": 3464400,
+          "generation_ns": 2127313000
+        }
+      ],
+      "calls": [
+        {
+          "name": "get_service_health",
+          "arguments": {
+            "service_id": "order-service"
+          }
+        },
+        {
+          "name": "get_recent_events",
+          "arguments": {
+            "service_id": "order-service",
+            "limit": 4
+          }
+        }
+      ],
+      "unnecessary_reads": 1,
+      "missing_reads": 0,
+      "outcome": "unresolved",
+      "reason": "healthy_at_probe",
+      "sequence_correct": false,
+      "diagnosis_correct": true,
+      "passed": false,
+      "resources": {
+        "min_available_mib": 2543.0,
+        "peak_system_used_gib": 13.209,
+        "peak_runner_daemon_ws_mib": 2799.59,
+        "peak_pages_input_s": 65.37,
+        "peak_pages_output_s": 0.0,
+        "system_samples": 12,
+        "working_set_samples": 32
+      }
+    },
+    {
+      "group": "holdout",
+      "scenario": "completed-order",
+      "residency": "warm",
+      "start_utc": "2026-12-08T03:34:53.134527+00:00",
+      "elapsed_s": 6.344,
+      "cpu_only": true,
+      "expected_actions": [
+        "get_service_health",
+        "stop"
+      ],
+      "expected_reason": "healthy_at_probe",
+      "native_replies": [
+        {
+          "json_valid": true,
+          "schema_valid": true,
+          "terminal": true,
+          "proposed_action": "get_service_health",
+          "input": {
+            "service_id": "order-service",
+            "allowed": [
+              "get_service_health",
+              "stop"
+            ],
+            "symptom_category": "unspecified",
+            "outcome": null,
+            "health": null,
+            "freshness": "unavailable"
+          }
+        },
+        {
+          "json_valid": true,
+          "schema_valid": true,
+          "terminal": true,
+          "proposed_action": "get_recent_events",
+          "input": {
+            "service_id": "order-service",
+            "allowed": [
+              "get_recent_events",
+              "stop"
+            ],
+            "symptom_category": "unspecified",
+            "outcome": "observed",
+            "health": "healthy",
+            "freshness": "fresh"
+          }
+        }
+      ],
+      "decisions": [
+        {
+          "ordinal": 1,
+          "disposition": "accepted",
+          "action": "get_service_health",
+          "failure": null,
+          "latency_ms": 2781,
+          "prompt_tokens": 195,
+          "generated_tokens": 18,
+          "load_ns": 2241600,
+          "generation_ns": 1708764000
+        },
+        {
+          "ordinal": 2,
+          "disposition": "accepted",
+          "action": "get_recent_events",
+          "failure": null,
+          "latency_ms": 3437,
+          "prompt_tokens": 195,
+          "generated_tokens": 22,
+          "load_ns": 2686200,
+          "generation_ns": 2139308000
+        }
+      ],
+      "calls": [
+        {
+          "name": "get_service_health",
+          "arguments": {
+            "service_id": "order-service"
+          }
+        },
+        {
+          "name": "get_recent_events",
+          "arguments": {
+            "service_id": "order-service",
+            "limit": 4
+          }
+        }
+      ],
+      "unnecessary_reads": 1,
+      "missing_reads": 0,
+      "outcome": "unresolved",
+      "reason": "healthy_at_probe",
+      "sequence_correct": false,
+      "diagnosis_correct": true,
+      "passed": false,
+      "resources": {
+        "min_available_mib": 2533.0,
+        "peak_system_used_gib": 13.219,
+        "peak_runner_daemon_ws_mib": 2798.72,
+        "peak_pages_input_s": 57.28,
+        "peak_pages_output_s": 0.0,
+        "system_samples": 6,
+        "working_set_samples": 16
+      }
+    },
+    {
+      "group": "holdout",
+      "scenario": "sometimes-slow",
+      "residency": "cold",
+      "start_utc": "2026-12-08T03:35:00.239625+00:00",
+      "elapsed_s": 13.797,
+      "cpu_only": true,
+      "expected_actions": [
+        "get_service_health",
+        "get_recent_events"
+      ],
+      "expected_reason": "healthy_at_probe",
+      "native_replies": [
+        {
+          "json_valid": true,
+          "schema_valid": true,
+          "terminal": true,
+          "proposed_action": "get_service_health",
+          "input": {
+            "service_id": "order-service",
+            "allowed": [
+              "get_service_health",
+              "stop"
+            ],
+            "symptom_category": "intermittent_timeout",
+            "outcome": null,
+            "health": null,
+            "freshness": "unavailable"
+          }
+        },
+        {
+          "json_valid": true,
+          "schema_valid": true,
+          "terminal": true,
+          "proposed_action": "get_recent_events",
+          "input": {
+            "service_id": "order-service",
+            "allowed": [
+              "get_recent_events",
+              "stop"
+            ],
+            "symptom_category": "intermittent_timeout",
+            "outcome": "observed",
+            "health": "healthy",
+            "freshness": "fresh"
+          }
+        }
+      ],
+      "decisions": [
+        {
+          "ordinal": 1,
+          "disposition": "accepted",
+          "action": "get_service_health",
+          "failure": null,
+          "latency_ms": 9891,
+          "prompt_tokens": 197,
+          "generated_tokens": 18,
+          "load_ns": 2833374000,
+          "generation_ns": 1881507000
+        },
+        {
+          "ordinal": 2,
+          "disposition": "accepted",
+          "action": "get_recent_events",
+          "failure": null,
+          "latency_ms": 3781,
+          "prompt_tokens": 197,
+          "generated_tokens": 22,
+          "load_ns": 2221000,
+          "generation_ns": 2358701000
+        }
+      ],
+      "calls": [
+        {
+          "name": "get_service_health",
+          "arguments": {
+            "service_id": "order-service"
+          }
+        },
+        {
+          "name": "get_recent_events",
+          "arguments": {
+            "service_id": "order-service",
+            "limit": 4
+          }
+        }
+      ],
+      "unnecessary_reads": 0,
+      "missing_reads": 0,
+      "outcome": "unresolved",
+      "reason": "healthy_at_probe",
+      "sequence_correct": true,
+      "diagnosis_correct": true,
+      "passed": true,
+      "resources": {
+        "min_available_mib": 2523.0,
+        "peak_system_used_gib": 13.229,
+        "peak_runner_daemon_ws_mib": 2815.63,
+        "peak_pages_input_s": 1756.34,
+        "peak_pages_output_s": 0.0,
+        "system_samples": 13,
+        "working_set_samples": 33
+      }
+    },
+    {
+      "group": "holdout",
+      "scenario": "sometimes-slow",
+      "residency": "warm",
+      "start_utc": "2026-12-08T03:35:14.552588+00:00",
+      "elapsed_s": 7.172,
+      "cpu_only": true,
+      "expected_actions": [
+        "get_service_health",
+        "get_recent_events"
+      ],
+      "expected_reason": "healthy_at_probe",
+      "native_replies": [
+        {
+          "json_valid": true,
+          "schema_valid": true,
+          "terminal": true,
+          "proposed_action": "get_service_health",
+          "input": {
+            "service_id": "order-service",
+            "allowed": [
+              "get_service_health",
+              "stop"
+            ],
+            "symptom_category": "intermittent_timeout",
+            "outcome": null,
+            "health": null,
+            "freshness": "unavailable"
+          }
+        },
+        {
+          "json_valid": true,
+          "schema_valid": true,
+          "terminal": true,
+          "proposed_action": "get_recent_events",
+          "input": {
+            "service_id": "order-service",
+            "allowed": [
+              "get_recent_events",
+              "stop"
+            ],
+            "symptom_category": "intermittent_timeout",
+            "outcome": "observed",
+            "health": "healthy",
+            "freshness": "fresh"
+          }
+        }
+      ],
+      "decisions": [
+        {
+          "ordinal": 1,
+          "disposition": "accepted",
+          "action": "get_service_health",
+          "failure": null,
+          "latency_ms": 3125,
+          "prompt_tokens": 197,
+          "generated_tokens": 18,
+          "load_ns": 2467100,
+          "generation_ns": 1802493000
+        },
+        {
+          "ordinal": 2,
+          "disposition": "accepted",
+          "action": "get_recent_events",
+          "failure": null,
+          "latency_ms": 3875,
+          "prompt_tokens": 197,
+          "generated_tokens": 22,
+          "load_ns": 3577700,
+          "generation_ns": 2430893000
+        }
+      ],
+      "calls": [
+        {
+          "name": "get_service_health",
+          "arguments": {
+            "service_id": "order-service"
+          }
+        },
+        {
+          "name": "get_recent_events",
+          "arguments": {
+            "service_id": "order-service",
+            "limit": 4
+          }
+        }
+      ],
+      "unnecessary_reads": 0,
+      "missing_reads": 0,
+      "outcome": "unresolved",
+      "reason": "healthy_at_probe",
+      "sequence_correct": true,
+      "diagnosis_correct": true,
+      "passed": true,
+      "resources": {
+        "min_available_mib": 2440.0,
+        "peak_system_used_gib": 13.31,
+        "peak_runner_daemon_ws_mib": 2811.91,
+        "peak_pages_input_s": 245.67,
+        "peak_pages_output_s": 0.0,
+        "system_samples": 7,
+        "working_set_samples": 19
+      }
+    },
+    {
+      "group": "holdout",
+      "scenario": "every-third-order",
+      "residency": "cold",
+      "start_utc": "2026-12-08T03:35:22.575143+00:00",
+      "elapsed_s": 15.016,
+      "cpu_only": true,
+      "expected_actions": [
+        "get_service_health",
+        "get_recent_events"
+      ],
+      "expected_reason": "healthy_at_probe",
+      "native_replies": [
+        {
+          "json_valid": true,
+          "schema_valid": true,
+          "terminal": true,
+          "proposed_action": "get_service_health",
+          "input": {
+            "service_id": "order-service",
+            "allowed": [
+              "get_service_health",
+              "stop"
+            ],
+            "symptom_category": "unspecified",
+            "outcome": null,
+            "health": null,
+            "freshness": "unavailable"
+          }
+        },
+        {
+          "json_valid": true,
+          "schema_valid": true,
+          "terminal": true,
+          "proposed_action": "get_recent_events",
+          "input": {
+            "service_id": "order-service",
+            "allowed": [
+              "get_recent_events",
+              "stop"
+            ],
+            "symptom_category": "unspecified",
+            "outcome": "observed",
+            "health": "healthy",
+            "freshness": "fresh"
+          }
+        }
+      ],
+      "decisions": [
+        {
+          "ordinal": 1,
+          "disposition": "accepted",
+          "action": "get_service_health",
+          "failure": null,
+          "latency_ms": 10828,
+          "prompt_tokens": 195,
+          "generated_tokens": 18,
+          "load_ns": 3080455300,
+          "generation_ns": 1864666000
+        },
+        {
+          "ordinal": 2,
+          "disposition": "accepted",
+          "action": "get_recent_events",
+          "failure": null,
+          "latency_ms": 4031,
+          "prompt_tokens": 195,
+          "generated_tokens": 22,
+          "load_ns": 3979800,
+          "generation_ns": 2527712000
+        }
+      ],
+      "calls": [
+        {
+          "name": "get_service_health",
+          "arguments": {
+            "service_id": "order-service"
+          }
+        },
+        {
+          "name": "get_recent_events",
+          "arguments": {
+            "service_id": "order-service",
+            "limit": 4
+          }
+        }
+      ],
+      "unnecessary_reads": 0,
+      "missing_reads": 0,
+      "outcome": "unresolved",
+      "reason": "healthy_at_probe",
+      "sequence_correct": true,
+      "diagnosis_correct": true,
+      "passed": true,
+      "resources": {
+        "min_available_mib": 2457.0,
+        "peak_system_used_gib": 13.293,
+        "peak_runner_daemon_ws_mib": 2807.26,
+        "peak_pages_input_s": 20104.32,
+        "peak_pages_output_s": 0.0,
+        "system_samples": 14,
+        "working_set_samples": 37
+      }
+    },
+    {
+      "group": "holdout",
+      "scenario": "every-third-order",
+      "residency": "warm",
+      "start_utc": "2026-12-08T03:35:38.073001+00:00",
+      "elapsed_s": 7.359,
+      "cpu_only": true,
+      "expected_actions": [
+        "get_service_health",
+        "get_recent_events"
+      ],
+      "expected_reason": "healthy_at_probe",
+      "native_replies": [
+        {
+          "json_valid": true,
+          "schema_valid": true,
+          "terminal": true,
+          "proposed_action": "get_service_health",
+          "input": {
+            "service_id": "order-service",
+            "allowed": [
+              "get_service_health",
+              "stop"
+            ],
+            "symptom_category": "unspecified",
+            "outcome": null,
+            "health": null,
+            "freshness": "unavailable"
+          }
+        },
+        {
+          "json_valid": true,
+          "schema_valid": true,
+          "terminal": true,
+          "proposed_action": "get_recent_events",
+          "input": {
+            "service_id": "order-service",
+            "allowed": [
+              "get_recent_events",
+              "stop"
+            ],
+            "symptom_category": "unspecified",
+            "outcome": "observed",
+            "health": "healthy",
+            "freshness": "fresh"
+          }
+        }
+      ],
+      "decisions": [
+        {
+          "ordinal": 1,
+          "disposition": "accepted",
+          "action": "get_service_health",
+          "failure": null,
+          "latency_ms": 3235,
+          "prompt_tokens": 195,
+          "generated_tokens": 18,
+          "load_ns": 1821000,
+          "generation_ns": 1902529000
+        },
+        {
+          "ordinal": 2,
+          "disposition": "accepted",
+          "action": "get_recent_events",
+          "failure": null,
+          "latency_ms": 3983,
+          "prompt_tokens": 195,
+          "generated_tokens": 22,
+          "load_ns": 2406100,
+          "generation_ns": 2478112000
+        }
+      ],
+      "calls": [
+        {
+          "name": "get_service_health",
+          "arguments": {
+            "service_id": "order-service"
+          }
+        },
+        {
+          "name": "get_recent_events",
+          "arguments": {
+            "service_id": "order-service",
+            "limit": 4
+          }
+        }
+      ],
+      "unnecessary_reads": 0,
+      "missing_reads": 0,
+      "outcome": "unresolved",
+      "reason": "healthy_at_probe",
+      "sequence_correct": true,
+      "diagnosis_correct": true,
+      "passed": true,
+      "resources": {
+        "min_available_mib": 2465.0,
+        "peak_system_used_gib": 13.286,
+        "peak_runner_daemon_ws_mib": 2799.18,
+        "peak_pages_input_s": 410.55,
+        "peak_pages_output_s": 0.0,
+        "system_samples": 7,
+        "working_set_samples": 19
+      }
+    }
+  ],
+  "interrupted_attempt": {
+    "run_id": "414b966e-af68-4005-a642-1cd7ab16f349",
+    "scenario": "supported-fault",
+    "residency": "warm",
+    "status": "interrupted",
+    "reason": "process_interrupted",
+    "decisions": [
+      {
+        "ordinal": 1,
+        "action": "get_service_health",
+        "disposition": "accepted",
+        "latency_ms": 2577,
+        "prompt_tokens": 195,
+        "generated_tokens": 18
+      },
+      {
+        "ordinal": 2,
+        "action": "get_recent_events",
+        "disposition": "accepted",
+        "latency_ms": 2985,
+        "prompt_tokens": 196,
+        "generated_tokens": 22
+      }
+    ],
+    "committed_evidence": 1,
+    "scoring": "Incomplete measurement, recorded separately; one replacement sample with the unchanged prompt."
+  },
+  "original_summary": {
+    "runs": 12,
+    "native_replies": 24,
+    "json_valid": 24,
+    "schema_valid": 24,
+    "accepted": 24,
+    "sequences_correct": 10,
+    "diagnoses_correct": 12,
+    "negative_runs": 10,
+    "unsupported_diagnoses": 0,
+    "calls": 24,
+    "unnecessary_reads": 2,
+    "missing_reads": 0,
+    "prompt_tokens": 4696,
+    "generated_tokens": 480,
+    "cold_median_s": 11.6015,
+    "warm_median_s": 5.758
+  },
+  "holdout_summary": {
+    "runs": 8,
+    "native_replies": 16,
+    "json_valid": 16,
+    "schema_valid": 16,
+    "accepted": 16,
+    "sequences_correct": 4,
+    "diagnoses_correct": 8,
+    "negative_runs": 8,
+    "unsupported_diagnoses": 0,
+    "calls": 16,
+    "unnecessary_reads": 4,
+    "missing_reads": 0,
+    "prompt_tokens": 3128,
+    "generated_tokens": 320,
+    "cold_median_s": 13.328,
+    "warm_median_s": 6.758
+  }
+}
