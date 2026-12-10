@@ -294,7 +294,7 @@ async def events(incident_id: UUID, request: Request) -> StreamingResponse:
         heartbeat = time.monotonic()
         try:
             yield ": connected\n\n"
-            while not await request.is_disconnected():
+            while not app.shutdown.stopping.is_set() and not await request.is_disconnected():
                 try:
                     items = read(cursor)
                 except ApiError:

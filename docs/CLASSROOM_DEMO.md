@@ -29,6 +29,8 @@ Start-Process 'http://127.0.0.1:8000'
 .\start.bat
 ```
 
+You can leave the incident tab open when running `stop.bat`. The backend closes its timeline streams and lets accepted work finish. If the launcher reports that the backend is still draining, leave the containers running and retry `stop.bat`. Startup identifies the classroom listeners on ports 8000–8002. If another application owns a required port, the error gives its number.
+
 The three counters mean **active fault, applied effects, target receipts**. Expect **(1, 0, 0)** before approval and **(0, 1, 1)** after verified recovery. Reset stops the backend and removes the named classroom project's target volume after confirmation. The next startup lets the target initialize a new fixture. It retains the separate control database and saved report snapshots. Pending or uncertain recoveries block reset; restart and inspect the incident before proceeding.
 
 Startup uses the existing virtual environment, frontend/dist, and local image opspilot-classroom:demo. It requests neither image pulls nor builds. If that image has been removed, prepare it before class with `docker build -t opspilot-classroom:demo .`. A cold build may need internet access. The presenter does not need Node, Ollama or a model provider running during the demo. Private settings, signing key, control database and backend log live in the user-access-controlled classroom subdirectory of %LOCALAPPDATA%\OpsPilot AI. Keep that directory private.

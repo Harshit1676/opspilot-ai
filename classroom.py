@@ -5,7 +5,6 @@ import base64
 import csv
 import hashlib
 import json
-import msvcrt
 import os
 import secrets
 import socket
@@ -44,6 +43,8 @@ IMAGE = "opspilot-classroom:demo"
 
 @contextmanager
 def lock(name: str) -> Iterator[None]:
+    import msvcrt
+
     with (HOME / name).open("a+b") as handle:
         handle.seek(0)
         msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
@@ -187,24 +188,44 @@ def dashboard() -> None:
 
 
 async def serve() -> None:
-    with lock("server.lock"):
-        cfg = Settings.from_env()
-        server = uvicorn.Server(
-            uvicorn.Config(
-                create_app(cfg), host="127.0.0.1", port=8000, access_log=False
-            )
+    # Hold the ownership lock only while we own the actual loopback listener.
+    with socket.socket() as listener:
+        listener.bind(("127.0.0.1", 8000))
+        listener.listen()
+        listener.setblocking(False)
+        with lock("server.lock"):
+            await serve_listener(listener)
+
+
+async def serve_listener(listener: socket.socket) -> None:
+    app = create_app(Settings.from_env())
+
+    class ClassroomServer(uvicorn.Server):
+        async def shutdown(self, sockets: list[socket.socket] | None = None) -> None:
+            # Start the Uvicorn fallback clock only after admitted writes (and
+            # their recovery background tasks) have released their request scopes.
+            await app.state.shutdown.drain()
+            await super().shutdown(sockets)
+
+    server = ClassroomServer(
+        uvicorn.Config(
+            app, host="127.0.0.1", port=8000, access_log=False,
+            timeout_graceful_shutdown=5,
         )
+    )
 
-        async def monitor() -> None:
-            while not (HOME / "stop.request").exists():
-                await asyncio.sleep(0.25)
-            server.should_exit = True
+    async def monitor() -> None:
+        while not (HOME / "stop.request").exists():
+            await asyncio.sleep(0.25)
+        server.should_exit = True
 
-        task = asyncio.create_task(monitor())
-        try:
-            await server.serve()
-        finally:
-            task.cancel()
+    task = asyncio.create_task(monitor())
+    try:
+        await server.serve(sockets=[listener])
+    finally:
+        task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
+        (HOME / "stop.request").unlink(missing_ok=True)
 
 
 def stop_server() -> None:
@@ -212,9 +233,11 @@ def stop_server() -> None:
         (HOME / "stop.request").touch()
         for _ in range(120):
             if not running():
-                return
+                break
             time.sleep(0.25)
-        raise RuntimeError("Backend is still running; leaving its containers intact.")
+        else:
+            raise RuntimeError("Backend is still draining. Containers preserved. Retry stop.bat.")
+    (HOME / "stop.request").unlink(missing_ok=True)
 
 
 def pair() -> None:
@@ -224,6 +247,102 @@ def pair() -> None:
         Browser(Settings.from_env()).issue(),
         flush=True,
     )
+
+
+GATEWAYS = {"diagnostics": 8001, "recovery": 8002}
+
+
+def containers() -> dict[str, dict]:
+    """Compose scopes ps to the private project. Support array and JSON-lines output."""
+    raw = compose("ps", "--all", "--format", "json")
+    rows = json.loads(raw) if raw.startswith("[") else [json.loads(row) for row in raw.splitlines()]
+    return {row["Service"]: row for row in rows}
+
+
+def owns_binding(row: dict, port: int) -> bool:
+    return row.get("State") == "running" and any(
+        p.get("URL") == "127.0.0.1" and p.get("Protocol") == "tcp"
+        and p.get("PublishedPort") == port and p.get("TargetPort") == port
+        for p in row.get("Publishers") or []
+    )
+
+
+def check_bindings(before: dict[str, dict], backend: bool) -> None:
+    for service, port in {"backend": 8000, **GATEWAYS}.items():
+        if service == "backend" and backend:
+            dashboard()
+            continue
+        if service in GATEWAYS and owns_binding(before.get(service, {}), port):
+            continue
+        if backend or before.get(service, {}).get("State") == "running":
+            raise RuntimeError(f"Classroom {service} does not own its expected port {port}.")
+        with socket.socket() as sock:
+            try:
+                sock.bind(("127.0.0.1", port))
+                sock.listen()
+            except OSError as exc:
+                raise RuntimeError(f"Loopback port {port} for {service} is unavailable.") from exc
+
+
+def rollback_services(before: dict[str, dict]) -> None:
+    # Never delete target data. Keep any previously running or stopped services.
+    if not before:
+        compose("down")
+        return
+    after = containers()
+    created = [name for name in after if name not in before]
+    started = [name for name, row in after.items() if row["State"] == "running"
+               and before.get(name, {}).get("State") != "running"]
+    if started:
+        compose("stop", *started)
+    if created:
+        compose("rm", "-f", *created)
+
+
+def start_services() -> None:
+    marker = HOME / "stop.request"
+    backend = running()
+    if backend and marker.exists():
+        raise RuntimeError("Backend is stopping. Retry stop.bat before startup.")
+    if not backend:
+        marker.unlink(missing_ok=True)
+    before = containers()
+    check_bindings(before, backend)
+    child = None
+    try:
+        if not backend:
+            print("Starting project services (offline)...", flush=True)
+            compose("up", "-d", "--no-recreate", "--no-build", "--pull", "never")
+        live = containers()
+        if not all(owns_binding(live.get(name, {}), port) for name, port in GATEWAYS.items()):
+            raise RuntimeError("Classroom gateway port ownership could not be verified.")
+        status = wait_for(
+            lambda: asyncio.run(asyncio.wait_for(check_gateways(), 5)), "MCP services"
+        )
+        print("Target:", status, "(active fault, effects, receipts):", counts(), flush=True)
+        if status == "healthy":
+            print("Fixture already repaired. Use reset-demo.bat before the next demonstration.")
+        if not backend:
+            with (HOME / "server.log").open("ab") as log:
+                child = subprocess.Popen(
+                    [sys.executable, __file__, "serve"], stdin=subprocess.DEVNULL,
+                    stdout=log, stderr=log, creationflags=subprocess.CREATE_NO_WINDOW,
+                )
+        wait_for(dashboard, "FastAPI and production dashboard", 20)
+        print("Dashboard:", URL, flush=True)
+        pair()
+        os.startfile(URL)
+    except (Exception, KeyboardInterrupt):
+        if not backend:
+            if child is not None and child.poll() is None:
+                marker.touch()
+                # A timeout deliberately leaves the request and containers intact.
+                child.wait(timeout=30)
+            if running():
+                raise RuntimeError("Backend still running. Retry stop.bat; containers preserved.")
+            marker.unlink(missing_ok=True)
+            rollback_services(before)
+        raise
 
 
 def main(action: str) -> None:
@@ -318,39 +437,7 @@ def main(action: str) -> None:
             check=True,
             stdout=subprocess.DEVNULL,
         )
-        if not running():
-            with socket.socket() as sock:
-                sock.bind(("127.0.0.1", 8000))
-        print("Starting project services (offline)...", flush=True)
-        compose("up", "-d", "--no-build", "--pull", "never")
-        status = wait_for(
-            lambda: asyncio.run(asyncio.wait_for(check_gateways(), 5)), "MCP services"
-        )
-        print(
-            "Target:",
-            status,
-            "(active fault, effects, receipts):",
-            counts(),
-            flush=True,
-        )
-        if status == "healthy":
-            print(
-                "Fixture already repaired. Use reset-demo.bat before the next demonstration."
-            )
-        if not running():
-            (HOME / "stop.request").unlink(missing_ok=True)
-            with (HOME / "server.log").open("ab") as log:
-                subprocess.Popen(
-                    [sys.executable, __file__, "serve"],
-                    stdin=subprocess.DEVNULL,
-                    stdout=log,
-                    stderr=log,
-                    creationflags=subprocess.CREATE_NO_WINDOW,
-                )
-        wait_for(dashboard, "FastAPI and production dashboard", 20)
-        print("Dashboard:", URL, flush=True)
-        pair()
-        os.startfile(URL)
+        start_services()
 
 
 if __name__ == "__main__":

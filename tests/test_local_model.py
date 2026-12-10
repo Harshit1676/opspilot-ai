@@ -137,6 +137,45 @@ def test_backend_only_model_configuration(monkeypatch: pytest.MonkeyPatch) -> No
         Ollama(True, model="unapproved")
 
 
+@pytest.mark.parametrize("tag", [MODEL, LLAMA])
+async def test_unpromoted_api_mode(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, tag: str) -> None:
+    from backend.config import RUNTIME_MODELS
+
+    token = secrets.token_urlsafe()
+    monkeypatch.setenv("OPSPILOT_DB_PATH", str(tmp_path / "control.db"))
+    monkeypatch.setenv("OPSPILOT_OPERATOR_TOKEN", token)
+    monkeypatch.setenv("OPSPILOT_LOCAL_MODEL", "1")
+    monkeypatch.setenv("OPSPILOT_MODEL_TAG", tag)
+    monkeypatch.setenv("OLLAMA_NO_CLOUD", "1")
+    assert RUNTIME_MODELS == frozenset()
+    app = create_app()
+    assert app.state.settings.local_model is False
+    outbound: list[str] = []
+
+    async def unexpected(transport: httpx.AsyncHTTPTransport, request: httpx.Request) -> httpx.Response:
+        outbound.append(request.url.path)
+        raise AssertionError("Unexpected network dispatch")
+
+    monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", unexpected)
+    async with gateway("healthy") as (rpc, _), app.router.lifespan_context(app), httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url=app.state.settings.origin,
+        headers={"Authorization": "Bearer " + token},
+    ) as api:
+        app.state.investigator = Investigator(DiagnosticClient(rpc), model=app.state.local_adapter)
+        incident = await api.post("/api/v1/incidents", json={
+            "title": "test", "symptom": "check", "service_id": SERVICE,
+        })
+        path = "/api/v1/incidents/" + incident.json()["incident_id"] + "/investigations"
+        denied = await api.post(path, json={"decision_mode": "llm"})
+        assert denied.status_code == 409 and denied.json()["error"]["code"] == "local_mode_disabled"
+        assert (await api.get(path)).json() == [] and not rpc.methods
+        default = await api.post(path)
+        assert default.status_code == 201
+        assert default.json()["decision_metadata"]["mode"] == "deterministic"
+        assert default.json()["conclusion"]["reason"] == "healthy_at_probe"
+        assert rpc.methods.count("tools/call") == 1 and outbound == []
+
+
 @pytest.mark.parametrize(
     ("fixture", "choices", "reason", "evidence"),
     [

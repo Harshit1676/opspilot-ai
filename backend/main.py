@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from uuid import UUID
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException
 from starlette.responses import FileResponse
@@ -21,6 +21,7 @@ from .repository import IncidentRepository
 from .investigator import Investigator
 from .mcp_client import DiagnosticClient
 from .ollama import Ollama
+from .shutdown import Shutdown, admit
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -35,7 +36,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             await app.state.recovery.resume()
         yield
 
-    app = FastAPI(title="OpsPilot AI", lifespan=lifespan)
+    app = FastAPI(title="OpsPilot AI", lifespan=lifespan,
+                  dependencies=[Depends(admit, scope="request")])
+    app.state.shutdown = Shutdown()
     app.state.settings = settings
     app.state.browser = Browser(settings)
     app.state.stream_count = 0
