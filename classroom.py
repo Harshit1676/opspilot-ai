@@ -332,14 +332,14 @@ def start_services() -> None:
         print("Dashboard:", URL, flush=True)
         pair()
         os.startfile(URL)
-    except (Exception, KeyboardInterrupt):
+    except (Exception, KeyboardInterrupt) as exc:
         if not backend:
             if child is not None and child.poll() is None:
                 marker.touch()
                 # A timeout deliberately leaves the request and containers intact.
                 child.wait(timeout=30)
             if running():
-                raise RuntimeError("Backend still running. Retry stop.bat; containers preserved.")
+                raise RuntimeError("Backend still running. Retry stop.bat; containers preserved.") from exc
             marker.unlink(missing_ok=True)
             rollback_services(before)
         raise
