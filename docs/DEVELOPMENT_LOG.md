@@ -163,3 +163,11 @@ The offline suite passed 243 backend tests, 31 frontend tests and two Chromium t
 ### M6A final local comparison
 
 Both verified model identities ran the same frozen v4 policy. Qwen matched 39/44 sequences and Llama 28/44. All 87 completed investigations had correct diagnoses. One Qwen warm residency check interrupted the attempt before inference. Neither model passed the full gate. The backend keeps operator model mode disabled. Validation passed 257 backend, 31 frontend and two offline Chromium tests, TypeScript checking, the production build and pip check. [Protocol, measurements and decision](M6A_FINAL_COMPARISON.md)
+
+### M6A finalization and classroom handoff (December 10, 2026)
+
+Finalized the experimental Ollama integration at the existing evaluation boundary. Qwen matched 39/44 sequences and Llama matched 28/44. All 87 completed investigations produced the expected diagnosis; one Qwen warm attempt stopped before inference. Neither model passed. Deterministic investigations remain supported and neither pin has operator runtime approval. Hosted inference remains disabled at INR 0 development budget.
+
+Reviewed the three Windows batch launchers, their Python helper, the classroom Compose override, guide and two rehearsal screenshots. Verified startup by absolute batch path, generation of a private pairing code, production dashboard availability and both MCP gateways. All three containers came up using the cached image. The existing fixture was healthy with one effect and one receipt. Stop preserved the fixture and control database. The earlier full classroom recovery rehearsal is documented separately.
+
+Validation passed 257 backend, 31 frontend and two Chromium tests (290 total), TypeScript checking, production build, npm dependency tree checks, pip check and Git whitespace checks. The build retained its two third-party Zod annotation warnings. Credential-pattern checks covered reachable blobs, repository files, the frontend build and OCR of the two classroom screenshots. These scans cannot rule out every secret format. The [Gemini proposal](ARCHITECTURE.md#future-gemini-adapter-design) is design-only; no credentials or hosted model calls were used.

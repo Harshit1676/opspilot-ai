@@ -1,0 +1,7 @@
+services:
+  order-service:
+    image: opspilot-classroom:demo
+  diagnostics:
+    image: opspilot-classroom:demo
+  recovery:
+    image: opspilot-classroom:demo

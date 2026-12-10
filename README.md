@@ -1,8 +1,10 @@
 # OpsPilot AI
 
+**Classroom demo (Windows).** Double-click **start.bat**. Enter the fresh code from the terminal in the dashboard at **http://127.0.0.1:8000**. Choose **Deterministic**. Use **stop.bat** to keep the fixture and all saved reports. For another repair, run **reset-demo.bat**, type **RESET**, then launch **start.bat** again. Keep the pairing terminal off the projector. [Five-minute presentation, PowerShell commands and backup screenshots](docs/CLASSROOM_DEMO.md)
+
 OpsPilot AI is a local incident investigation demo. An operator reports a failing synthetic service, follows the investigator's evidence and decides whether to authorize a specific repair. A target receipt records the effect. A fresh health check determines the recovery outcome.
 
-**Milestone 6A evaluates local model selection for diagnostic reads.** Deterministic mode is the operator default. Qwen3 and Llama 3.2 both missed the complete decision-sequence gate. The backend keeps operator model mode disabled pending independent review. [Final comparison and measurements](docs/M6A_FINAL_COMPARISON.md)
+**Milestone 6A evaluates local model selection for diagnostic reads.** Deterministic mode is the operator default. Qwen3 and Llama 3.2 both missed the complete decision-sequence gate. M6A is finalized as an experimental integration. Both models remain disabled for ordinary operators. Hosted inference is disabled and the development API budget is INR 0. [Future Gemini design](docs/ARCHITECTURE.md#future-gemini-adapter-design) [Final comparison and measurements](docs/M6A_FINAL_COMPARISON.md)
 
 **Milestone 5 adds the operator dashboard.** Pair a browser, follow evidence as it arrives, review the exact recovery proposal and reopen a saved report after restart. [Dashboard setup](#m5--operator-dashboard)
 
